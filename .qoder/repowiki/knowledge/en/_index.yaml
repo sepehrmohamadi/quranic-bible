@@ -1,0 +1,24 @@
+# 知识卡导出索引文件
+schema_version: 1
+locale: en-US
+branch: Q0DeR-MaG1C-BrAnCh-Fo2-NoN-GiT-Or-No-C0MmIt
+nodes_managed: true
+exported_at: "2026-11-06T16:15:37Z"
+modules:
+    "":
+        dir_name: Quranic Bible — Algorithmic Persian Translation of the Bible
+        title: Quranic Bible — Algorithmic Persian Translation of the Bible
+        scope:
+            - .gitignore
+            - خروج 3.md
+            - روش ترجمه و یادداشت‌های پیدایش ۱.md
+            - مزمور 82.md
+            - پیدایش 1.md
+            - یوحنا 1.md
+            - README.md
+            - تثنیه 6.md
+            - جمع‌بندی ترجمه‌ها.md
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []

@@ -1,0 +1,1 @@
+The `.bible-sources/` library is excluded from Git via `.gitignore`; reproducing sources requires running the Node.js build scripts (e.g. `tools/build-nwt-fa.mjs`, `tools/extract-nwt-comparison.mjs`, `tools/build-syr-john1.mjs`) against the local corpus archive whose manifest and sha256 checksums are tracked in `index.json`.

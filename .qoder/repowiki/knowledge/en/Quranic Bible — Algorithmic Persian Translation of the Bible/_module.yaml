@@ -1,0 +1,16 @@
+schema_version: 1
+module_path: ""
+title: Quranic Bible — Algorithmic Persian Translation of the Bible
+scope:
+    - .gitignore
+    - خروج 3.md
+    - روش ترجمه و یادداشت‌های پیدایش ۱.md
+    - مزمور 82.md
+    - پیدایش 1.md
+    - یوحنا 1.md
+    - README.md
+    - تثنیه 6.md
+    - جمع‌بندی ترجمه‌ها.md
+source_files: []
+depends_on: []
+related_to: []

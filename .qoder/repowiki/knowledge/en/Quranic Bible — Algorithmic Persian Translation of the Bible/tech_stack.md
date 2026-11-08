@@ -1,0 +1,1 @@
+Markdown-based documentation with Obsidian wikilinks; source corpora include WLC (OSHB-tagged Hebrew), SBLGNT/morphgnt (Greek), Peshitta Syriac, Septuagint (grclxx), JPS Tanakh, ESV, and NWT Persian; auxiliary tooling is Node.js scripts under `.bible-sources/tools/`.
