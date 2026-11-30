@@ -541,9 +541,10 @@ function searchRefLabel(bi, c) {
 }
 
 // wrap matched word runs of the original verse text in <mark> (DOM-built);
-// a run matches when it equals a query token or extends a prefix-mode token
+// a run matches when it equals a query token or extends a prefix-mode token.
+// Runs include \p{M} so diacritics stay attached (ٱللَّهِ folds to الله as a whole).
 function appendSnippetMarks(frag, text, toks, modes) {
-  const re = /[\p{L}]+/gu;
+  const re = /[\p{L}\p{M}]+/gu;
   let last = 0, m;
   while ((m = re.exec(text))) {
     const nt = normalizeSearchText(m[0]);
@@ -590,21 +591,21 @@ function renderSearchResults(res, index) {
     box.appendChild(b);
     rows.push({ bookId: book.id, c, v, sn });
   }
-  // fill snippets progressively; chapter files come from loadChapter's cache
+  // fill snippets in parallel batches; chapter files come from loadChapter's cache
   (async () => {
-    for (const r of rows) {
-      if (seq !== searchSeq) return;          // newer query or modal closed
-      let data;
-      try { data = await loadChapter(state.translation, r.bookId, r.c); }
-      catch (e) { continue; }
-      if (seq !== searchSeq) return;
-      const text = data.v[r.v - 1];
-      if (!text) continue;
-      const frag = document.createDocumentFragment();
-      appendSnippetMarks(frag, text, res.toks, res.modes);
-      r.sn.innerHTML = '';
-      r.sn.appendChild(frag);
-      await new Promise(res2 => setTimeout(res2, 0));  // yield between chapters
+    for (let i = 0; i < rows.length && seq === searchSeq; i += 6) {
+      await Promise.all(rows.slice(i, i + 6).map(async r => {
+        let data;
+        try { data = await loadChapter(state.translation, r.bookId, r.c); }
+        catch (e) { return; }
+        if (seq !== searchSeq) return;
+        const text = data.v[r.v - 1];
+        if (!text) return;
+        const frag = document.createDocumentFragment();
+        appendSnippetMarks(frag, text, res.toks, res.modes);
+        r.sn.innerHTML = '';
+        r.sn.appendChild(frag);
+      }));
     }
   })();
 }
