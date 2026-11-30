@@ -601,9 +601,9 @@ function buildSvd() {
   }
   const manifestEntry = {
     id: 'ar.svd', kind: 'bible', language: 'ar', direction: 'rtl',
-    name: { fa: 'کتاب مقدس عربی (فن‌دایک)', en: 'Van Dyke Arabic Bible (Smith & Van Dyke)' },
+    name: { fa: 'ترجمهٔ عربی وندایک (SVD)', en: 'Van Dyke Arabic Bible (Smith & Van Dyke)' },
     description: {
-      fa: 'ترجمهٔ عربی کتاب مقدس از اسمیت و فن‌دایک (۱۸۶۵) — ترجمهٔ کلاسیک عربیِ پروتستانتی، در مالکیت عمومی؛ متن کامل با اِعراب از bolls.life (بستهٔ SVD.zip). شماره‌گذاری آیه‌ها هم‌ارز کینگ جیمز است، جز چهار ادغامِ متن چاپی فن‌دایک (مزامیر ۷۲:۲۰ و ۱۵۰:۶ و متی ۱۷:۲۶ و مرقس ۴:۳ در آیهٔ پیشین ادغام شده‌اند و جای‌شان خالی می‌ماند) و دوم قرنتیان ۸:۳ که در متن منبع موجود نیست.',
+      fa: 'ترجمهٔ عربی کتاب مقدس از اسمیت و وندایک (۱۸۶۵) — ترجمهٔ کلاسیک عربیِ پروتستانتی، در مالکیت عمومی؛ متن کامل با اِعراب از bolls.life (بستهٔ SVD.zip). شماره‌گذاری آیه‌ها هم‌ارز کینگ جیمز است، جز چهار ادغامِ متن چاپی وندایک (مزامیر ۷۲:۲۰ و ۱۵۰:۶ و متی ۱۷:۲۶ و مرقس ۴:۳ در آیهٔ پیشین ادغام شده‌اند و جای‌شان خالی می‌ماند) و دوم قرنتیان ۸:۳ که در متن منبع موجود نیست.',
       en: 'The Smith & Van Dyke Arabic Bible (1865) — the classic Protestant Arabic translation, in the public domain; full text with tashkeel from bolls.life (bulk SVD.zip). Versification matches KJV except four SVD-edition merges (Ps 72:20, Ps 150:6, Mt 17:26 and Mark 4:3 are folded into the preceding verse — their slots stay empty) and 2 Corinthians 8:3, which is absent from the source text.',
     },
     license: {

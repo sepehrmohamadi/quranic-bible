@@ -23,7 +23,7 @@ Every translation's `index.json` carries a `provenance` block (source URL, fetch
 | `he.wlc` | Hebrew Old Testament — Westminster Leningrad Codex (OSHB OSIS edition, WLC 4.20) | Public domain (Hebrew text); OSHB OSIS/lemma/morphology encoding **CC BY 4.0** | Groves Center / Westminster Theological Seminary (text); Open Scriptures Hebrew Bible Project (encoding + morphology) |
 | `gr.sblgnt` | Greek New Testament (SBL Edition, MorphGNT edition) | **CC BY 4.0** | © 2010 Society of Biblical Literature and Logos Bible Software |
 | `sy.peshitta` | Syriac New Testament — Peshitta (BFBS 1905 printing) | Public domain (stated verbatim on the hosting page) | British and Foreign Bible Society, 1905; digital transcription by John Richards (2001), hosted by Roger Pearse (tertullian.org) |
-| `ar.svd` | Van Dyke Arabic Bible — کتاب مقدس عربی (فن‌دایک) (Smith & Van Dyke, 1865) | Public domain | — |
+| `ar.svd` | Van Dyke Arabic Bible — ترجمهٔ عربی وندایک (SVD) (Smith & Van Dyke, 1865) | Public domain | — |
 
 ## Fonts
 
