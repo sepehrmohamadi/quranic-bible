@@ -1,3 +1,0 @@
-- Chapter files use Obsidian-style double-bracket links (`[[پیدایش 1]]`, `[[روش ترجمه و یادداشت‌های پیدایش ۱]]`) to cross-reference related sections instead of relative URLs.
-- Each translated chapter is paired with a rulebook entry and an aggregate audit table enumerating every occurrence of the אֵל/אֱלֹהִים family with its assigned rule number and Persian rendering.
-- Decision points are recorded as comparative tables weighing alternative readings across multiple witnesses (WLC, Septuagint, JPS, ESV, NWT, Peshitta) rather than as narrative justification.

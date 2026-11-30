@@ -1,1 +1,0 @@
-A research project producing an algorithmic, Quran-compatible Persian translation of the Bible grounded in Hebrew/Greek/Syriac source texts and a documented twelve-rule morphological pipeline.
