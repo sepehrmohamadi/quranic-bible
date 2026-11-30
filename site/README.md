@@ -9,7 +9,9 @@ A dependency-free static reader for the **Quran and the Bible** — Persian UI b
 - Minimal dark reader (reactive-bible-style) with bolls.life-style deep links:
   - `/fa.opv/GEN/1/` — chapter
   - `/fa.opv/1SA/4/14/` — verse (auto-scroll + highlight)
-  - clicking any verse puts it in the URL (shareable)
+  - `/fa.opv/GEN/1/3,7,12-14/` — **multi-verse selection**: click verses to toggle, then share
+    the link or a formatted quote (reference + translation name) from the floating share bar
+  - clicking any verse updates the URL instantly (shareable)
 - **Persian UI default** («فا/EN» toggle), RTL/LTR aware per translation
 - 7 translations: 3 Quran entries (Uthmani Arabic, Fooladvand fa, Progressive Muslims en) + 4 Bibles (Old Persian Version, HOT_ANT transliteration, Rahlfs LXX, SBLGNT Greek) — **KJV** included when built (see below)
 - Book drawer, chapter picker, About panel with live license data

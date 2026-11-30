@@ -163,6 +163,38 @@ html, body {
 
 .verse.highlight { background: var(--highlight); transition: none; }
 
+.verse.selected { background: var(--highlight); }
+
+.share-bar {
+  position: fixed;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 26;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.35rem 0.9rem;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+#share-count { color: var(--text-dim); font-size: 0.8rem; white-space: nowrap; }
+
+.pill-btn {
+  background: var(--bg-hover);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.8rem;
+  padding: 0.2rem 0.8rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.pill-btn:hover { border-color: var(--accent); color: var(--accent); }
+
 .vnum {
   color: var(--text-faint);
   font-size: 0.62em;

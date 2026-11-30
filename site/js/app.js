@@ -6,14 +6,14 @@ window.QB_STATE = { uiLang: 'fa', theme: 'dark' }; // consumed by i18n.js
 
 const LS_PREFS = 'qb-prefs';
 const FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
-const DEFAULT_ROUTE = { translation: 'fa.opv', book: 'GEN', chapter: 1, verse: null };
+const DEFAULT_ROUTE = { translation: 'fa.opv', book: 'GEN', chapter: 1, verses: [] };
 
 let BASE = '/';           // site root, derived from index.html location
 let manifest = null;      // data/manifest.json
 let indexCache = {};      // translation id → index.json
 let chapterCache = {};    // translation id → { book → { chapter → verses } }
 
-const state = { translation: null, book: null, chapter: 1, verse: null };
+const state = { translation: null, book: null, chapter: 1, verses: [] };
 
 // ------------------------------------------------------------------ helpers
 const el = id => document.getElementById(id);
@@ -40,8 +40,35 @@ function computeBase() {
 
 function buildUrl(r) {
   const seg = [r.translation, r.book, r.chapter];
-  if (r.verse) seg.push(r.verse);
+  if (r.verses && r.verses.length) seg.push(formatVerses(r.verses));
   return BASE + seg.join('/') + '/';
+}
+
+// verse-segment codecs: "3" | "3-5" | "3,7,12-14" ↔ sorted number array
+function parseVerses(s) {
+  if (!s) return [];
+  const out = new Set();
+  for (const part of s.split(',')) {
+    const mm = part.match(/^(\d+)(?:-(\d+))?$/);
+    if (!mm) continue;
+    const a = +mm[1], b = mm[2] ? +mm[2] : a;
+    const lo = Math.min(a, b), hi = Math.max(a, b);
+    if (hi - lo > 500) continue; // sanity cap against junk URLs
+    for (let v = lo; v <= hi; v++) out.add(v);
+  }
+  return [...out].sort((x, y) => x - y);
+}
+function formatVerses(arr) {
+  if (!arr || !arr.length) return null;
+  const parts = [];
+  let start = arr[0], prev = arr[0];
+  for (let i = 1; i < arr.length; i++) {
+    if (arr[i] === prev + 1) { prev = arr[i]; continue; }
+    parts.push(start === prev ? String(start) : start + '-' + prev);
+    start = prev = arr[i];
+  }
+  parts.push(start === prev ? String(start) : start + '-' + prev);
+  return parts.join(',');
 }
 
 function parseRoute(pathname) {
@@ -55,7 +82,7 @@ function parseRoute(pathname) {
     translation: tr,
     book: book || null,
     chapter: ch ? (parseInt(ch, 10) || 1) : null,
-    verse: vs ? (parseInt(vs, 10) || null) : null,
+    verses: parseVerses(vs),
   };
 }
 
@@ -102,8 +129,8 @@ function resolveRoute(route) {
     : (tr === prefs.translation && book === prefs.book && prefs.chapter ? prefs.chapter : 1);
   if (chapter < 1) chapter = 1;
   if (chapter > idx.books[bi].chapters) chapter = idx.books[bi].chapters;
-  const verse = route && route.verse && route.verse >= 1 ? route.verse : null;
-  return { translation: tr, book, chapter, verse };
+  const verses = route && route.verses ? route.verses : [];
+  return { translation: tr, book, chapter, verses };
 }
 
 function navigate(route, mode) {
@@ -178,30 +205,118 @@ async function renderRoute(route, opts) {
   // keep the (possibly open) books sidebar in sync with the active book
   if (!el('drawer').classList.contains('hidden')) renderDrawerBody();
 
-  // verse highlight + scroll (deep link, verse click, or verse 1 subtle band)
-  const target = state.verse || (opts && opts.flashFirst ? 1 : null);
-  if (target) {
-    const targetEl = verses.querySelector('[data-v="' + target + '"]');
+  // selection rendering: persistent band on every selected verse, scroll to the
+  // first one; flashFirst gives a transient band on verse 1 (plain chapter open)
+  if (state.verses.length) {
+    let first = null;
+    for (const v of state.verses) {
+      const vel = verses.querySelector('[data-v="' + v + '"]');
+      if (vel) { vel.classList.add('selected'); if (!first) first = vel; }
+    }
+    if (first) setTimeout(() => first.scrollIntoView({ block: 'center' }), 30);
+  } else if (opts && opts.flashFirst) {
+    const targetEl = verses.querySelector('[data-v="1"]');
     if (targetEl) {
       targetEl.classList.add('highlight');
       setTimeout(() => targetEl.scrollIntoView({ block: 'center' }), 30);
       setTimeout(() => targetEl.classList.remove('highlight'), 2400);
-      if (!state.verse) return; // transient flash — no persistent state
     }
   }
+  updateShareBar();
 }
 
-// ------------------------------------------------------------ interactions
+// ------------------------------------------------------ selection & sharing
 function onVerseClick(e) {
   const p = e.target.closest('.verse');
   if (!p) return;
   const v = +p.dataset.v;
-  state.verse = v;
+  const i = state.verses.indexOf(v);
+  if (i >= 0) { state.verses.splice(i, 1); p.classList.remove('selected'); }
+  else { state.verses.push(v); p.classList.add('selected'); }
+  state.verses.sort((a, b) => a - b);
   history.replaceState({}, '', buildUrl(state));
-  document.querySelectorAll('.verse.highlight').forEach(x => x.classList.remove('highlight'));
-  p.classList.add('highlight');
+  updateShareBar();
 }
 
+function clearSelection() {
+  state.verses = [];
+  document.querySelectorAll('.verse.selected').forEach(x => x.classList.remove('selected'));
+  history.replaceState({}, '', buildUrl(state));
+  updateShareBar();
+}
+
+function updateShareBar() {
+  const bar = el('share-bar');
+  const n = state.verses.length;
+  if (!n) { bar.classList.add('hidden'); return; }
+  el('share-count').textContent = num(n) + ' ' +
+    (QB_STATE.uiLang === 'fa' ? 'آیه' : (n === 1 ? 'verse' : 'verses'));
+  bar.classList.remove('hidden');
+}
+
+function selectionRef() {
+  const idx = indexCache[state.translation];
+  const book = idx.books[currentBookIndex()];
+  const tr = manifest.translations.find(x => x.id === state.translation);
+  const fr = formatVerses(state.verses);
+  let ref;
+  if (book.chapterNames) {
+    const cn = book.chapterNames[state.chapter - 1];
+    ref = (QB_STATE.uiLang === 'fa' ? cn.ar : (cn.en || cn.enT)) + ' ' + state.chapter + ':' + fr;
+  } else {
+    ref = bookName(book, QB_STATE.uiLang) + ' ' + state.chapter + ':' + fr;
+  }
+  return { ref, trName: tr.name[QB_STATE.uiLang] || tr.name.en };
+}
+
+async function copyTextToClipboard(text) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (err) { /* fall through to the legacy path */ }
+  const ta = document.createElement('textarea'); // fallback for non-secure contexts
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (err) { /* denied */ }
+  document.body.removeChild(ta);
+  return ok;
+}
+
+async function shareLink() {
+  const { ref } = selectionRef();
+  const url = location.origin + buildUrl(state);
+  if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ title: ref, url }); return; }
+    catch (err) { if (err.name === 'AbortError') return; }
+  }
+  await copyTextToClipboard(url);
+  flashShareButtons(0);
+}
+
+async function shareText() {
+  const { ref, trName } = selectionRef();
+  const data = await loadChapter(state.translation, state.book, state.chapter);
+  const lines = state.verses
+    .filter(v => data.v[v - 1])
+    .map(v => '«' + data.v[v - 1] + '»');
+  await copyTextToClipboard(ref + ' (' + trName + ')\n' + lines.join('\n'));
+  flashShareButtons(1);
+}
+
+function flashShareButtons(which) {
+  const btn = el(which === 0 ? 'btn-copy-link' : 'btn-copy-text');
+  const old = btn.textContent;
+  btn.textContent = t('copyOk');
+  setTimeout(() => { btn.textContent = old; }, 1400);
+}
+
+// ------------------------------------------------------------ interactions
 function stepChapter(delta) {
   const idx = indexCache[state.translation];
   let bi = currentBookIndex(), c = state.chapter + delta;
@@ -210,7 +325,7 @@ function stepChapter(delta) {
     if (bi < 0 || bi >= idx.books.length) return; // no more books
     c = delta > 0 ? 1 : idx.books[bi].chapters;
   }
-  navigate({ translation: state.translation, book: idx.books[bi].id, chapter: c, verse: null }, 'push');
+  navigate({ translation: state.translation, book: idx.books[bi].id, chapter: c, verses: [] }, 'push');
 }
 
 // ------------------------------------------------------------- book drawer
@@ -242,7 +357,7 @@ function renderDrawerBody() {
     b.append(s1, s2);
     b.addEventListener('click', () => {
       if (!isWide()) closeDrawer();
-      if (direct) navigate({ translation: state.translation, book: book.id, chapter: chapter || 1, verse: null }, 'push');
+      if (direct) navigate({ translation: state.translation, book: book.id, chapter: chapter || 1, verses: [] }, 'push');
       else openPicker(book);
     });
     body.appendChild(b);
@@ -285,7 +400,7 @@ function openPicker(book) {
     b.textContent = num(c);
     b.addEventListener('click', () => {
       closePicker();
-      navigate({ translation: state.translation, book: book.id, chapter: c, verse: null }, 'push');
+      navigate({ translation: state.translation, book: book.id, chapter: c, verses: [] }, 'push');
     });
     body.appendChild(b);
   }
@@ -342,6 +457,8 @@ function applyChrome() {
   el('about-title').textContent = t('about');
   el('drawer-title').textContent = QB_STATE.uiLang === 'fa' ? 'کتاب‌ها' : 'Books';
   el('picker-title').textContent = t('chapters');
+  el('btn-copy-link').textContent = t('link');
+  el('btn-copy-text').textContent = t('copyText');
   el('translation-select').setAttribute('aria-label', t('selectTranslation'));
 }
 
@@ -414,6 +531,9 @@ async function init() {
 
   // ---- events
   el('verses').addEventListener('click', onVerseClick);
+  el('btn-copy-link').addEventListener('click', shareLink);
+  el('btn-copy-text').addEventListener('click', shareText);
+  el('btn-clear-selection').addEventListener('click', clearSelection);
   el('btn-prev').addEventListener('click', () => stepChapter(-1));
   el('btn-next').addEventListener('click', () => stepChapter(1));
   el('chapter-label').addEventListener('click', () => {
@@ -429,15 +549,15 @@ async function init() {
       if (!idx.books.some(b => b.id === book)) book = idx.books[0].id;
       const bookEntry = idx.books.find(b => b.id === book);
       let chapter = Math.min(Math.max(state.chapter || 1, 1), bookEntry.chapters);
-      // keep the verse too, clamped to the target chapter's verse count
-      let verse = state.verse;
-      if (verse) {
+      // keep the selection too, clamped to the target chapter's verse count
+      let verses = state.verses;
+      if (verses.length) {
         try {
           const ch = await loadChapter(trId, book, chapter);
-          if (verse > ch.v.length) verse = null;
-        } catch (err) { verse = null; }
+          verses = verses.filter(v => v <= ch.v.length);
+        } catch (err) { verses = []; }
       }
-      navigate({ translation: trId, book, chapter, verse }, 'push');
+      navigate({ translation: trId, book, chapter, verses }, 'push');
     });
   });
   el('btn-lang').addEventListener('click', () => setUiLang(QB_STATE.uiLang === 'fa' ? 'en' : 'fa'));
@@ -455,4 +575,19 @@ async function init() {
 
   window.addEventListener('popstate', () => {
     const r = parseRoute(location.pathname);
-    if (r) ren
+    if (r) renderRoute(r);
+  });
+
+  // keep the overlay/sidebar split correct when crossing the breakpoint
+  window.addEventListener('resize', () => {
+    if (!el('drawer').classList.contains('hidden')) {
+      el('drawer-overlay').classList.toggle('hidden', isWide());
+    }
+  });
+}
+
+init().catch(err => {
+  const message = el('message');
+  if (message) { message.textContent = 'Error: ' + err.message; message.classList.remove('hidden'); }
+  else console.error(err);
+});
