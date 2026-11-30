@@ -1,0 +1,427 @@
+{
+ "books": [
+  {
+   "id": "GEN",
+   "name": {
+    "fa": "پیدایش",
+    "en": "Genesis"
+   },
+   "chapters": 50
+  },
+  {
+   "id": "EXO",
+   "name": {
+    "fa": "خروج",
+    "en": "Exodus"
+   },
+   "chapters": 40
+  },
+  {
+   "id": "LEV",
+   "name": {
+    "fa": "لاویان",
+    "en": "Leviticus"
+   },
+   "chapters": 27
+  },
+  {
+   "id": "NUM",
+   "name": {
+    "fa": "اعداد",
+    "en": "Numbers"
+   },
+   "chapters": 36
+  },
+  {
+   "id": "DEU",
+   "name": {
+    "fa": "تثنیه",
+    "en": "Deuteronomy"
+   },
+   "chapters": 34
+  },
+  {
+   "id": "JOS",
+   "name": {
+    "fa": "یوشع",
+    "en": "Joshua"
+   },
+   "chapters": 24
+  },
+  {
+   "id": "JDG",
+   "name": {
+    "fa": "داوران",
+    "en": "Judges"
+   },
+   "chapters": 21
+  },
+  {
+   "id": "RUT",
+   "name": {
+    "fa": "روت",
+    "en": "Ruth"
+   },
+   "chapters": 4
+  },
+  {
+   "id": "1SA",
+   "name": {
+    "fa": "اول سموئیل",
+    "en": "1 Samuel"
+   },
+   "chapters": 31
+  },
+  {
+   "id": "2SA",
+   "name": {
+    "fa": "دوم سموئیل",
+    "en": "2 Samuel"
+   },
+   "chapters": 24
+  },
+  {
+   "id": "1KI",
+   "name": {
+    "fa": "اول پادشاهان",
+    "en": "1 Kings"
+   },
+   "chapters": 22
+  },
+  {
+   "id": "2KI",
+   "name": {
+    "fa": "دوم پادشاهان",
+    "en": "2 Kings"
+   },
+   "chapters": 25
+  },
+  {
+   "id": "1CH",
+   "name": {
+    "fa": "اول تواریخ",
+    "en": "1 Chronicles"
+   },
+   "chapters": 29
+  },
+  {
+   "id": "2CH",
+   "name": {
+    "fa": "دوم تواریخ",
+    "en": "2 Chronicles"
+   },
+   "chapters": 36
+  },
+  {
+   "id": "NEH",
+   "name": {
+    "fa": "نحمیا",
+    "en": "Nehemiah"
+   },
+   "chapters": 13
+  },
+  {
+   "id": "JOB",
+   "name": {
+    "fa": "ایوب",
+    "en": "Job"
+   },
+   "chapters": 42
+  },
+  {
+   "id": "PSA",
+   "name": {
+    "fa": "مزامیر",
+    "en": "Psalms"
+   },
+   "chapters": 151
+  },
+  {
+   "id": "PRO",
+   "name": {
+    "fa": "امثال",
+    "en": "Proverbs"
+   },
+   "chapters": 29
+  },
+  {
+   "id": "ECC",
+   "name": {
+    "fa": "جامعه",
+    "en": "Ecclesiastes"
+   },
+   "chapters": 12
+  },
+  {
+   "id": "SNG",
+   "name": {
+    "fa": "غزل غزلهای سلیمان",
+    "en": "Song of Solomon"
+   },
+   "chapters": 8
+  },
+  {
+   "id": "ISA",
+   "name": {
+    "fa": "اشعیا",
+    "en": "Isaiah"
+   },
+   "chapters": 66
+  },
+  {
+   "id": "JER",
+   "name": {
+    "fa": "ارمیا",
+    "en": "Jeremiah"
+   },
+   "chapters": 52
+  },
+  {
+   "id": "LAM",
+   "name": {
+    "fa": "مراثی ارمیا",
+    "en": "Lamentations"
+   },
+   "chapters": 5
+  },
+  {
+   "id": "EZK",
+   "name": {
+    "fa": "حزقیال",
+    "en": "Ezekiel"
+   },
+   "chapters": 48
+  },
+  {
+   "id": "HOS",
+   "name": {
+    "fa": "هوشع",
+    "en": "Hosea"
+   },
+   "chapters": 14
+  },
+  {
+   "id": "JOL",
+   "name": {
+    "fa": "یوئیل",
+    "en": "Joel"
+   },
+   "chapters": 4
+  },
+  {
+   "id": "AMO",
+   "name": {
+    "fa": "عاموس",
+    "en": "Amos"
+   },
+   "chapters": 9
+  },
+  {
+   "id": "OBA",
+   "name": {
+    "fa": "عوبدیا",
+    "en": "Obadiah"
+   },
+   "chapters": 1
+  },
+  {
+   "id": "JON",
+   "name": {
+    "fa": "یونس",
+    "en": "Jonah"
+   },
+   "chapters": 4
+  },
+  {
+   "id": "MIC",
+   "name": {
+    "fa": "میکاح",
+    "en": "Micah"
+   },
+   "chapters": 7
+  },
+  {
+   "id": "NAM",
+   "name": {
+    "fa": "ناحوم",
+    "en": "Nahum"
+   },
+   "chapters": 3
+  },
+  {
+   "id": "HAB",
+   "name": {
+    "fa": "حبقوق",
+    "en": "Habakkuk"
+   },
+   "chapters": 3
+  },
+  {
+   "id": "ZEP",
+   "name": {
+    "fa": "صفنیا",
+    "en": "Zephaniah"
+   },
+   "chapters": 3
+  },
+  {
+   "id": "HAG",
+   "name": {
+    "fa": "حجی",
+    "en": "Haggai"
+   },
+   "chapters": 2
+  },
+  {
+   "id": "ZEC",
+   "name": {
+    "fa": "زکریا",
+    "en": "Zechariah"
+   },
+   "chapters": 14
+  },
+  {
+   "id": "MAL",
+   "name": {
+    "fa": "ملاکی",
+    "en": "Malachi"
+   },
+   "chapters": 4
+  },
+  {
+   "id": "TOB",
+   "name": {
+    "fa": "طوبیت",
+    "en": "Tobit"
+   },
+   "chapters": 14
+  },
+  {
+   "id": "JDT",
+   "name": {
+    "fa": "یودیت",
+    "en": "Judith"
+   },
+   "chapters": 16
+  },
+  {
+   "id": "ESG",
+   "name": {
+    "fa": "استر (یونانی)",
+    "en": "Esther (Greek)"
+   },
+   "chapters": 10
+  },
+  {
+   "id": "WIS",
+   "name": {
+    "fa": "حکمت سلیمان",
+    "en": "Wisdom of Solomon"
+   },
+   "chapters": 19
+  },
+  {
+   "id": "SIR",
+   "name": {
+    "fa": "حکمت بن سیراخ",
+    "en": "Sirach"
+   },
+   "chapters": 51
+  },
+  {
+   "id": "BAR",
+   "name": {
+    "fa": "باروک",
+    "en": "Baruch"
+   },
+   "chapters": 5
+  },
+  {
+   "id": "LJE",
+   "name": {
+    "fa": "نامهٔ ارمیا",
+    "en": "Epistle of Jeremiah"
+   },
+   "chapters": 1
+  },
+  {
+   "id": "S3Y",
+   "name": {
+    "fa": "سرود سه جوان",
+    "en": "Song of the Three Jews"
+   },
+   "chapters": 1
+  },
+  {
+   "id": "SUS",
+   "name": {
+    "fa": "سوزنّا",
+    "en": "Susanna"
+   },
+   "chapters": 1
+  },
+  {
+   "id": "BEL",
+   "name": {
+    "fa": "بل و اژدها",
+    "en": "Bel and the Dragon"
+   },
+   "chapters": 1
+  },
+  {
+   "id": "1MA",
+   "name": {
+    "fa": "اول مکابیان",
+    "en": "1 Maccabees"
+   },
+   "chapters": 16
+  },
+  {
+   "id": "2MA",
+   "name": {
+    "fa": "دوم مکابیان",
+    "en": "2 Maccabees"
+   },
+   "chapters": 18
+  },
+  {
+   "id": "1ES",
+   "name": {
+    "fa": "اول عزرا (یونانی)",
+    "en": "1 Esdras"
+   },
+   "chapters": 9
+  },
+  {
+   "id": "3MA",
+   "name": {
+    "fa": "سوم مکابیان",
+    "en": "3 Maccabees"
+   },
+   "chapters": 7
+  },
+  {
+   "id": "2ES",
+   "name": {
+    "fa": "دوم عزرا",
+    "en": "2 Esdras"
+   },
+   "chapters": 10
+  },
+  {
+   "id": "DAG",
+   "name": {
+    "fa": "دانیال (یونانی)",
+    "en": "Daniel (Greek)"
+   },
+   "chapters": 12
+  }
+ ],
+ "provenance": {
+  "source": "eBible.org grclxx (Rahlfs Septuagint)",
+  "fetched": "2026-11-30",
+  "license": "public-domain",
+  "attribution": "",
+  "note": ""
+ }
+}

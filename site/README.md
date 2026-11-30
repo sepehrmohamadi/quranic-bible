@@ -1,0 +1,59 @@
+# Quranic Bible
+
+A dependency-free static reader for the **Quran and the Bible** — Persian UI by default, switchable to English. No frameworks, no backend, no build step for the frontend: plain HTML + CSS + JS + JSON, ready for **GitHub Pages**.
+
+![view](https://img.shields.io/badge/deployment-GitHub%20Pages-blue) ![license](https://img.shields.io/badge/code-GPL--3.0-informational)
+
+## Features
+
+- Minimal dark reader (reactive-bible-style) with bolls.life-style deep links:
+  - `/fa.opv/GEN/1/` — chapter
+  - `/fa.opv/1SA/4/14/` — verse (auto-scroll + highlight)
+  - clicking any verse puts it in the URL (shareable)
+- **Persian UI default** («فا/EN» toggle), RTL/LTR aware per translation
+- 7 translations: 3 Quran entries (Uthmani Arabic, Fooladvand fa, Progressive Muslims en) + 4 Bibles (Old Persian Version, HOT_ANT transliteration, Rahlfs LXX, SBLGNT Greek) — **KJV** included when built (see below)
+- Book drawer, chapter picker, About panel with live license data
+- Dark/light theme, everything persisted in `localStorage`
+
+## Run locally
+
+```bash
+node tools/serve.mjs        # → http://localhost:8787/
+```
+
+(Any static server works; `tools/serve.mjs` additionally mimics GitHub Pages' 404-fallback so deep links behave exactly like production.)
+
+## Rebuild the data
+
+Data is pre-built under `data/`. To regenerate from source texts:
+
+```bash
+node tools/build-data.mjs   # writes data/ + tools/build-report.json
+powershell -File tools/fetch-kjv.ps1   # optional: download KJV USFM (eBible.org), then re-run build-data
+```
+
+## Deploy to GitHub Pages
+
+1. Push this folder as a repo (it is the repo root: `index.html`, `404.html`, `data/`, …).
+2. Repo **Settings → Pages → Deploy from branch → `main` / root**.
+3. Deep links work out of the box: `404.html` (GitHub Pages SPA fallback) hands unknown paths to `index.html`.
+   - **Project pages** (`https://USER.github.io/REPO/`): set `SITE_ROOT = '/REPO/'` at the top of `404.html`.
+
+## Folder layout
+
+```
+index.html  404.html  .nojekyll     reader + Pages SPA fallback
+css/style.css                       RTL-first dark theme
+js/i18n.js  js/app.js               UI strings + reader logic (vanilla)
+data/manifest.json                  translation registry (id, name, direction, license)
+data/translations/<id>/index.json   books, chapter names, provenance (source/date/license)
+data/translations/<id>/<BOOK>/<c>.json   {"v": ["verse 1", "verse 2", …]}
+tools/build-data.mjs                source → JSON converter (Node, dependency-free)
+tools/fetch-kjv.ps1                 optional KJV USFM downloader
+tools/serve.mjs                     local dev server
+LICENSE (GPL-3.0)  LICENSES.md      site license + per-text license table
+```
+
+## Licensing
+
+Site code: **GPL-3.0**. Original content: **CC BY-SA 4.0**. Bundled texts keep their own licenses — public domain (OPV, KJV, LXX, Arabic Quran, Progressive Muslims Quran), CC BY 4.0 (SBLGNT), non-commercial-with-attribution (Fooladvand, HOT_ANT). Full table: [LICENSES.md](LICENSES.md), live data in the About panel.

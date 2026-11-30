@@ -1,0 +1,532 @@
+// build-data.mjs — Quranic Bible static site data builder
+// Dependency-free (Node built-ins only). Converts the already-downloaded source
+// texts into per-chapter JSON files + manifest.json under site/data/.
+//
+// Usage: node build-data.mjs
+// KJV is built only when .bible-sources/archives/eng-kjv-usfm/ exists (fetch-kjv.ps1).
+
+import fs from 'fs';
+import path from 'path';
+
+const ROOT  = 'E:/Programs/Quranic Bible';
+const B     = ROOT + '/.bible-sources';
+const OUT   = ROOT + '/site/data';
+const GEN_DATE = new Date().toISOString().slice(0, 10);
+
+// ---------------------------------------------------------------- book tables
+const OT_CODES = ['GEN','EXO','LEV','NUM','DEU','JOS','JDG','RUT','1SA','2SA','1KI','2KI','1CH','2CH','EZR','NEH','EST','JOB','PSA','PRO','ECC','SNG','ISA','JER','LAM','EZK','DAN','HOS','JOL','AMO','OBA','JON','MIC','NAM','HAB','ZEP','HAG','ZEC','MAL'];
+const NT_CODES = ['MAT','MRK','LUK','JHN','ACT','ROM','1CO','2CO','GAL','EPH','PHP','COL','1TH','2TH','1TI','2TI','TIT','PHM','HEB','JAS','1PE','2PE','1JN','2JN','3JN','JUD','REV'];
+const CODES = [...OT_CODES, ...NT_CODES];
+
+const FA_NAMES = ['پیدایش','خروج','لاویان','اعداد','تثنیه','یوشع','داوران','روت','اول سموئیل','دوم سموئیل','اول پادشاهان','دوم پادشاهان','اول تواریخ','دوم تواریخ','عزرا','نحمیا','استر','ایوب','مزامیر','امثال','جامعه','غزل غزلهای سلیمان','اشعیا','ارمیا','مراثی ارمیا','حزقیال','دانیال','هوشع','یوئیل','عاموس','عوبدیا','یونس','میکاح','ناحوم','حبقوق','صفنیا','حجی','زکریا','ملاکی','متی','مرقس','لوقا','یوحنا','اعمال رسولان','رومیان','اول قرنتیان','دوم قرنتیان','غلاطیان','افسسیان','فیلیپیان','کولسیان','اول تسالونیکیان','دوم تسالونیکیان','اول تیموتئوس','دوم تیموتئوس','تیطوس','فیلیمون','عبرانیان','یعقوب','اول پطرس','دوم پطرس','اول یوحنا','دوم یوحنا','سوم یوحنا','یهودا','مکاشفه'];
+const EN_NAMES = ['Genesis','Exodus','Leviticus','Numbers','Deuteronomy','Joshua','Judges','Ruth','1 Samuel','2 Samuel','1 Kings','2 Kings','1 Chronicles','2 Chronicles','Ezra','Nehemiah','Esther','Job','Psalms','Proverbs','Ecclesiastes','Song of Solomon','Isaiah','Jeremiah','Lamentations','Ezekiel','Daniel','Hosea','Joel','Amos','Obadiah','Jonah','Micah','Nahum','Habakkuk','Zephaniah','Haggai','Zechariah','Malachi','Matthew','Mark','Luke','John','Acts','Romans','1 Corinthians','2 Corinthians','Galatians','Ephesians','Philippians','Colossians','1 Thessalonians','2 Thessalonians','1 Timothy','2 Timothy','Titus','Philemon','Hebrews','James','1 Peter','2 Peter','1 John','2 John','3 John','Jude','Revelation'];
+const CODE_INFO = Object.fromEntries(CODES.map((c, i) => [c, { fa: FA_NAMES[i], en: EN_NAMES[i] }]));
+
+// deuterocanonical / LXX extras (used by gr.lxx)
+const EXTRA_INFO = {
+  TOB: { fa: 'طوبیت', en: 'Tobit' }, JDT: { fa: 'یودیت', en: 'Judith' },
+  ESG: { fa: 'استر (یونانی)', en: 'Esther (Greek)' }, WIS: { fa: 'حکمت سلیمان', en: 'Wisdom of Solomon' },
+  SIR: { fa: 'حکمت بن سیراخ', en: 'Sirach' }, BAR: { fa: 'باروک', en: 'Baruch' },
+  LJE: { fa: 'نامهٔ ارمیا', en: 'Epistle of Jeremiah' }, S3Y: { fa: 'سرود سه جوان', en: 'Song of the Three Jews' },
+  SUS: { fa: 'سوزنّا', en: 'Susanna' }, DAG: { fa: 'دانیال (یونانی)', en: 'Daniel (Greek)' },
+  BEL: { fa: 'بل و اژدها', en: 'Bel and the Dragon' }, MAN: { fa: 'دعای مناسه', en: 'Prayer of Manasseh' },
+  '1ES': { fa: 'اول عزرا (یونانی)', en: '1 Esdras' }, '2ES': { fa: 'دوم عزرا', en: '2 Esdras' },
+  '1MA': { fa: 'اول مکابیان', en: '1 Maccabees' }, '2MA': { fa: 'دوم مکابیان', en: '2 Maccabees' },
+  '3MA': { fa: 'سوم مکابیان', en: '3 Maccabees' }, '4MA': { fa: 'چهارم مکابیان', en: '4 Maccabees' },
+  ODE: { fa: 'اودها', en: 'Odes' }, PS2: { fa: 'مزامیر سلیمان', en: 'Psalms of Solomon' },
+};
+
+// hot_ant uses KJV-style English file names
+const HOT_ANT_MAP = {
+  Genesis:'GEN', Exodus:'EXO', Leviticus:'LEV', Numbers:'NUM', Deuteronomy:'DEU', Joshua:'JOS',
+  Judges:'JDG', Ruth:'RUT', '1Samuel':'1SA', '2Samuel':'2SA', '1Kings':'1KI', '2Kings':'2KI',
+  '1Chronicles':'1CH', '2Chronicles':'2CH', Ezra:'EZR', Nehemiah:'NEH', Esther:'EST', Job:'JOB',
+  Psalms:'PSA', Proverbs:'PRO', Ecclesiastes:'ECC', SongofSongs:'SNG', Isaiah:'ISA', Jeremiah:'JER',
+  Lamentations:'LAM', Ezekiel:'EZK', Daniel:'DAN', Hosea:'HOS', Joel:'JOL', Amos:'AMO',
+  Obadiah:'OBA', Jonah:'JON', Micah:'MIC', Nahum:'NAM', Habakkuk:'HAB', Zephaniah:'ZEP',
+  Haggai:'HAG', Zechariah:'ZEC', Malachi:'MAL',
+  Matthew:'MAT', Mark:'MRK', Luke:'LUK', John:'JHN', Acts:'ACT', Romans:'ROM',
+  '1Corinthians':'1CO', '2Corinthians':'2CO', Galatians:'GAL', Ephesians:'EPH', Philippians:'PHP',
+  Colossians:'COL', '1Thessalonians':'1TH', '2Thessalonians':'2TH', '1Timothy':'1TI',
+  '2Timothy':'2TI', Titus:'TIT', Philemon:'PHM', Hebrews:'HEB', James:'JAS', '1Peter':'1PE',
+  '2Peter':'2PE', '1John':'1JN', '2John':'2JN', '3John':'3JN', Jude:'JUD', Revelation:'REV',
+};
+
+// MorphGNT file short names → USFM codes
+const MORPHGNT_MAP = {
+  Mt:'MAT', Mk:'MRK', Lk:'LUK', Jn:'JHN', Ac:'ACT', Ro:'ROM', '1Co':'1CO', '2Co':'2CO',
+  Ga:'GAL', Eph:'EPH', Php:'PHP', Col:'COL', '1Th':'1TH', '2Th':'2TH', '1Ti':'1TI',
+  '2Ti':'2TI', Tit:'TIT', Phm:'PHM', Heb:'HEB', Jas:'JAS', '1Pe':'1PE', '2Pe':'2PE',
+  '1Jn':'1JN', '2Jn':'2JN', '3Jn':'3JN', Jud:'JUD', Re:'REV',
+};
+
+// ---------------------------------------------------------------- helpers
+const warnings = [];
+const results = {};   // id → stats
+
+function warn(msg) { warnings.push(msg); console.log('  WARN: ' + msg); }
+function fail(msg) { console.error('  FAIL: ' + msg); process.exit(1); }
+
+function readJSON(p) { return JSON.parse(fs.readFileSync(p, 'utf8')); }
+
+// provenance block for index.json, derived from a manifest license entry
+function provenanceFrom(me) {
+  return {
+    source: me.license.source,
+    fetched: GEN_DATE,
+    license: me.license.type,
+    attribution: me.license.attribution || '',
+    note: me.license.note || '',
+  };
+}
+
+function ensureDirs(p) { fs.mkdirSync(p, { recursive: true }); }
+
+// write a translation: books (ordered array of {code, name{fa,en}, chapters, verses}),
+// each book carries { chapters: Map(int → array of verse strings) }
+function writeTranslation(tr) {
+  const dir = path.join(OUT, 'translations', tr.id);
+  ensureDirs(dir);
+  const booksOut = [];
+  for (const book of tr.books) {
+    const bookDir = path.join(dir, book.code);
+    ensureDirs(bookDir);
+    let verseTotal = 0;
+    const chapterNums = [...book.chapters.keys()].sort((a, b) => a - b);
+    const maxChapter = Math.max(...chapterNums);
+    for (let c = 1; c <= maxChapter; c++) {
+      const verses = book.chapters.get(c) || [];
+      verseTotal += verses.length;
+      fs.writeFileSync(path.join(bookDir, c + '.json'), JSON.stringify({ v: verses }), 'utf8');
+    }
+    const entry = { id: book.code, name: book.name, chapters: maxChapter };
+    if (book.chapterNames) entry.chapterNames = book.chapterNames;
+    booksOut.push(entry);
+  }
+  const index = { books: booksOut, provenance: tr.provenance };
+  fs.writeFileSync(path.join(dir, 'index.json'), JSON.stringify(index, null, 1), 'utf8');
+  results[tr.id] = {
+    books: booksOut.length,
+    chapters: booksOut.reduce((s, b) => s + b.chapters, 0),
+    verses: tr.books.reduce((s, b) => s + [...b.chapters.values()].reduce((x, a) => x + a.length, 0), 0),
+  };
+  console.log(`  ${tr.id}: ${results[tr.id].books} books, ${results[tr.id].chapters} chapters, ${results[tr.id].verses} verses`);
+}
+
+// ---------------------------------------------------------------- USFM parsing
+function stripUSFM(text) {
+  return text
+    .replace(/\f[a-z0-9-]*\s[\s\S]*?\f\*/g, '')   // footnotes
+    .replace(/\x[a-z0-9-]*\s[\s\S]*?\x\*/g, '')   // cross-references
+    .replace(/\\[a-zA-Z0-9]+\*?/g, '')            // remaining markers + enders
+    .replace(/[ \t]+/g, ' ')
+    .trim();
+}
+
+function parseUSFM(text) {
+  text = text.replace(/\r\n?/g, '\n');
+  const id = (text.match(/\\id\s+([A-Z0-9]{3})/) || [])[1] || null;
+  const h = ((text.match(/\\h\s+(.+)/) || [])[1] || '').replace(/\\[a-zA-Z0-9]+\*?/g, '').trim();
+  // split into chapters
+  const chapters = new Map();
+  const cRe = /\\c\s+(\d+)\b/g;
+  let marks = [], m;
+  while ((m = cRe.exec(text))) marks.push({ n: +m[1], start: m.index });
+  for (let i = 0; i < marks.length; i++) {
+    const seg = text.slice(marks[i].start, i + 1 < marks.length ? marks[i + 1].start : text.length);
+    const vMap = new Map();
+    const vRe = /\\v\s+(\d+)\b/g;
+    let vs = [], vm;
+    while ((vm = vRe.exec(seg))) vs.push({ n: +vm[1], start: vm.index });
+    for (let j = 0; j < vs.length; j++) {
+      const vseg = seg.slice(vs[j].start, j + 1 < vs.length ? vs[j + 1].start : seg.length);
+      let t = stripUSFM(vseg.replace(/^\\v\s+\d+\s*/, ''));
+      vMap.set(vs[j].n, t);
+    }
+    chapters.set(marks[i].n, vMap);
+  }
+  return { id, h, chapters };
+}
+
+// normalize a chapter Map(int → text) into a dense verse array with "" gaps
+function dense(vMap, warnCtx) {
+  if (vMap.size === 0) return [];
+  const max = Math.max(...vMap.keys());
+  const out = [];
+  for (let i = 1; i <= max; i++) {
+    if (!vMap.has(i)) { warn(`missing verse number ${warnCtx}`); out.push(''); }
+    else out.push(vMap.get(i));
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- builders
+function buildUSFMTranslation({ id, dir, fileRe, languages, manifestEntry, expect }) {
+  console.log('Building ' + id + ' from ' + dir);
+  if (!fs.existsSync(dir)) { warn(id + ' source missing — SKIPPED'); return null; }
+  const files = fs.readdirSync(dir).filter(f => fileRe.test(f)).sort();
+  if (files.length === 0) fail(id + ': no matching USFM files in ' + dir);
+  const books = [];
+  for (const f of files) {
+    const code = f.match(fileRe)[1];
+    if (!CODE_INFO[code] && !EXTRA_INFO[code]) fail(id + ': unknown book code ' + code + ' (' + f + ')');
+    const info = CODE_INFO[code] || EXTRA_INFO[code];
+    const parsed = parseUSFM(fs.readFileSync(path.join(dir, f), 'utf8'));
+    const chapters = new Map();
+    for (const [n, vMap] of parsed.chapters) chapters.set(n, dense(vMap, `${id} ${code} ${n}`));
+    books.push({
+      code,
+      name: { fa: parsed.h && languages.faFromH ? parsed.h : info.fa, en: languages.enFromH && parsed.h ? parsed.h : info.en },
+      chapters,
+    });
+    if (expect && expect.books && !expect.codes.includes(code)) warn(id + ': unexpected book ' + code);
+  }
+  return { id, books, provenance: provenanceFrom(manifestEntry), manifestEntry };
+}
+
+function buildHotAnt() {
+  console.log('Building fa.hotant from hot_ant/{ot,nt}');
+  const books = [];
+  for (const [testament, codes] of [['ot', OT_CODES], ['nt', NT_CODES]]) {
+    const dir = path.join(B, 'hot_ant', testament);
+    const files = fs.readdirSync(dir).filter(f => f.endsWith('.json') && !f.startsWith('_'));
+    if (files.length !== codes.length) fail(`hot_ant ${testament}: ${files.length} files, expected ${codes.length}`);
+    const byCode = {};
+    for (const f of files) {
+      const stem = f.replace(/\.json$/, '');
+      const code = HOT_ANT_MAP[stem];
+      if (!code) fail('hot_ant: unknown book name ' + stem);
+      byCode[code] = readJSON(path.join(dir, f));
+    }
+    for (const code of codes) {
+      const j = byCode[code];
+      if (!j) fail('hot_ant: missing ' + code);
+      const chapters = new Map();
+      for (const ch of j.chapters) {
+        const verses = ch.verses.map(t => (t || '').replace(/ {2,}/g, ' ').trim());
+        chapters.set(ch.chapter, verses);
+      }
+      books.push({ code, name: { fa: CODE_INFO[code].fa, en: CODE_INFO[code].en }, chapters });
+    }
+  }
+  return {
+    id: 'fa.hotant', books,
+    provenance: {
+      source: 'FarsiBiblePack V2 — HOT_ANT SWORD module (zText)',
+      fetched: '2026-11-06',
+      license: 'Freely available for non-copyrighted use provided the module header is included in its entirety',
+      note: 'Persian-letter transliteration of the BHS Hebrew OT and the Peshitta Aramaic NT — Sepehr Mohamadi, 2008',
+    },
+    manifestEntry: {
+      id: 'fa.hotant', kind: 'bible', language: 'fa', direction: 'rtl',
+      name: { fa: 'حرف‌نویس عبری و آرامی', en: 'HOT_ANT — Persian transliteration (Hebrew OT / Aramaic NT)' },
+      description: {
+        fa: 'حرف‌نویسِ حرف‌به‌حرف عهد عتیق عبری (بر پایهٔ متن BHS) و عهد جدید آرامی (پشیتا) با حروف فارسی، اثر سپهر محمدی (۲۰۰۸). استفادهٔ غیرتجاری آزاد است به شرط درج کامل سرصفحهٔ ماژول؛ متن کامل سرصفحه در بخش درباره و manifest.json حفظ شده است.',
+        en: 'Persian-letter, letter-by-letter transliteration of the Hebrew OT (BHS-based) and the Aramaic NT (Peshitta) by Sepehr Mohamadi (2008). Freely available for non-commercial use provided the module header is included in its entirety; the full header text is preserved in the About panel and manifest.json.',
+      },
+      license: {
+        type: 'copyrighted-noncommercial',
+        attribution: 'HOT_ANT — Sepehr Mohamadi, 2008',
+        source: 'FarsiBiblePack V2 — HOT_ANT SWORD module (zText)',
+        note: 'Freely available for non-copyrighted use provided the module header is included in its entirety. Persian-letter transliteration of the BHS Hebrew OT and the Peshitta Aramaic NT.',
+      },
+    },
+  };
+}
+
+function buildSblgnt() {
+  console.log('Building gr.sblgnt from sblgnt');
+  const dir = path.join(B, 'sblgnt');
+  const files = fs.readdirSync(dir).filter(f => f.endsWith('-morphgnt.txt')).sort();
+  if (files.length !== 27) fail('sblgnt: ' + files.length + ' files, expected 27');
+  const books = [];
+  for (const f of files) {
+    const short = f.match(/^\d\d-(.+?)-morphgnt\.txt$/)[1];
+    const code = MORPHGNT_MAP[short];
+    if (!code) fail('sblgnt: unknown short name ' + short);
+    const lines = fs.readFileSync(path.join(dir, f), 'utf8').split('\n');
+    const chapters = new Map();
+    let cur = null, words = [];
+    const flush = () => {
+      if (!cur) return;
+      const vMap = chapters.get(cur[0]) || new Map();
+      vMap.set(cur[1], words.join(' '));
+      chapters.set(cur[0], vMap);
+    };
+    for (const line of lines) {
+      const mm = line.match(/^(\d{2})(\d{2})(\d{2})\s+\S+\s+\S+\s+(\S+)/);
+      if (!mm) continue;
+      const key = [+mm[2], +mm[3]];
+      if (!cur || cur[0] !== key[0] || cur[1] !== key[1]) { flush(); cur = key; words = []; }
+      words.push(mm[4]);
+    }
+    flush();
+    const denseCh = new Map();
+    for (const [n, vMap] of chapters) denseCh.set(n, dense(vMap, `sblgnt ${code} ${n}`));
+    books.push({ code, name: { fa: CODE_INFO[code].fa, en: CODE_INFO[code].en }, chapters: denseCh });
+  }
+  return {
+    id: 'gr.sblgnt', books,
+    provenance: {
+      source: 'MorphGNT/sblgnt (https://github.com/morphgnt/sblgnt)',
+      fetched: '2026-11-06',
+      license: 'CC BY 4.0 — The Greek New Testament: SBL Edition, © 2010 Society of Biblical Literature and Logos Bible Software',
+    },
+    manifestEntry: {
+      id: 'gr.sblgnt', kind: 'bible', language: 'gr', direction: 'ltr',
+      name: { fa: 'عهد جدید یونانی (SBL)', en: 'Greek New Testament (SBLGNT)' },
+      description: {
+        fa: 'عهد جدید یونانی ویرایش انجمن کتاب مقدس (SBLGNT) در ویراست MorphGNT؛ با مجوز CC BY 4.0. شماره‌گذاری آیه‌ها به روایت متن انتقادی است (مثلاً یوحنا ۸:۱–۱۱ در این متن نیست).',
+        en: 'The Greek New Testament (SBL Edition), MorphGNT edition; licensed CC BY 4.0. Versification follows the critical text (e.g. John 8:1–11 absent).',
+      },
+      license: {
+        type: 'CC-BY-4.0',
+        attribution: 'The Greek New Testament: SBL Edition — © 2010 Society of Biblical Literature and Logos Bible Software',
+        source: 'https://github.com/morphgnt/sblgnt',
+        note: 'MorphGNT edition (lemma text columns joined); critical-text versification (e.g. John 8:1–11 absent).',
+      },
+    },
+  };
+}
+
+// ---------------------------------------------------------------- Quran
+function quranVerseMap(file) {
+  const j = readJSON(file);
+  return j.verses; // { "s:v": text }
+}
+
+function buildQuranFromMap({ id, file, manifestEntry, direction }) {
+  console.log('Building ' + id);
+  const verses = quranVerseMap(file);
+  const chapters = new Map();
+  for (const [k, t] of Object.entries(verses)) {
+    const [s, v] = k.split(':').map(Number);
+    const vMap = chapters.get(s) || new Map();
+    vMap.set(v, (t || '').trim());
+    chapters.set(s, vMap);
+  }
+  return finalizeQuran({ id, chapters, manifestEntry, direction });
+}
+
+function buildQuranPM({ dir, manifestEntry }) {
+  console.log('Building en.quranpm from ' + dir);
+  const index = readJSON(path.join(dir, 'index.json'));
+  const chapters = new Map();
+  for (const [sn, meta] of Object.entries(index.surahs)) {
+    const page = readJSON(path.join(dir, meta.file));
+    const wt = page.wikitext;
+    const vMap = new Map();
+    for (const line of wt.split('\n')) {
+      const mm = line.match(/^\|\s*(\d{3}):(\d{3})\s*\|\|/);
+      if (!mm) continue;
+      const parts = line.split('||');
+      if (parts.length < 2) continue;
+      let t = parts[1].trim();
+      t = t
+        .replace(/<ref[\s\S]*?<\/ref>/g, '').replace(/<ref[^>]*\/>/g, '')
+        .replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1')
+        .replace(/\{\{[^}]*\}\}/g, '')
+        .replace(/&nbsp;/g, ' ')
+        .replace(/<(u|b|big|i|small|sub|sup)[^>]*>/g, '').replace(/<\/(u|b|big|i|small|sub|sup)>/g, '')
+        .replace(/''/g, '')
+        .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+        .replace(/\s{2,}/g, ' ').trim();
+      vMap.set(+mm[2], t);
+    }
+    chapters.set(+sn, vMap);
+  }
+  return finalizeQuran({ id: 'en.quranpm', chapters, manifestEntry, direction: 'ltr' });
+}
+
+function finalizeQuran({ id, chapters, manifestEntry, direction }) {
+  if (chapters.size !== 114) fail(id + ': ' + chapters.size + ' surahs, expected 114');
+  // normalize Map(int → Map(int → text)) into Map(int → dense verse array)
+  const denseCh = new Map();
+  for (const [n, vMap] of chapters) denseCh.set(n, dense(vMap, `${id} ${n}`));
+  const chapterNames = SURAH_NAMES.map(s => ({ n: s.n, ar: s.ar, en: s.en, enT: s.enT }));
+  return {
+    id, direction,
+    books: [{ code: 'QUR', name: { fa: 'قرآن', en: 'Quran' }, chapters: denseCh, chapterNames }],
+    provenance: provenanceFrom(manifestEntry),
+    manifestEntry,
+  };
+}
+
+function loadSurahNames() {
+  const raw = readJSON('E:/Programs/Research/.scratch/alquran_fa_fooladvand.json');
+  const clean = s => s.replace(/\s+/g, ' ').trim();
+  SURAH_NAMES = raw.data.surahs.map(s => ({ n: s.number, ar: clean(s.name), en: clean(s.englishName), enT: clean(s.englishNameTranslation) }));
+  if (SURAH_NAMES.length !== 114) fail('surah names: ' + SURAH_NAMES.length + ', expected 114');
+}
+let SURAH_NAMES = null;
+
+// ---------------------------------------------------------------- main
+fs.rmSync(OUT, { recursive: true, force: true });
+ensureDirs(OUT);
+
+loadSurahNames();
+
+const manifest = { generated: GEN_DATE, site: { name: 'Quranic Bible' }, translations: [] };
+
+// --- Quran translations
+const quranAr = buildQuranFromMap({
+  id: 'ar.uthmani', file: 'E:/Programs/Research/sources/quran/ar.uthmani.json', direction: 'rtl',
+  manifestEntry: {
+    id: 'ar.uthmani', kind: 'quran', language: 'ar', direction: 'rtl',
+    name: { fa: 'قرآن — متن عثمانی', en: 'Quran — Uthmani text' },
+    description: {
+      fa: 'متن عربی قرآن کریم با رسم‌الخط عثمانی؛ همان متن استاندارد مورد استفاده در مصحف. متن عربی قرآن در مالکیت عمومی است.',
+      en: 'The standard Uthmani-script Arabic text of the Quran. The Arabic text of the Quran is in the public domain.',
+    },
+    license: { type: 'public-domain', attribution: '', source: 'https://api.quran.com/api/v4/quran/verses/uthmani', note: 'The Arabic text of the Quran is public domain.' },
+  },
+});
+const quranFa = buildQuranFromMap({
+  id: 'fa.fooladvand', file: 'E:/Programs/Research/sources/quran/fa.fooladvand.json', direction: 'rtl',
+  manifestEntry: {
+    id: 'fa.fooladvand', kind: 'quran', language: 'fa', direction: 'rtl',
+    name: { fa: 'قرآن — ترجمهٔ فولادوند', en: 'Quran — Fooladvand translation' },
+    description: {
+      fa: 'ترجمهٔ فارسی قرآن کریم از محمد مهدی فولادوند، از ترجمه‌های رایج و معتبر فارسی. از طریق Tanzil.net و AlQuran.cloud به‌صورت رایگان برای استفادهٔ غیرتجاری همراه با ذکر منبع عرضه شده است.',
+      en: 'Persian translation of the Quran by Mohammad Mehdi Fooladvand, one of the most widely used Persian translations. Served via Tanzil.net / AlQuran.cloud — free for non-commercial use with attribution.',
+    },
+    license: {
+      type: 'copyrighted-noncommercial', attribution: 'ترجمهٔ قرآن کریم: محمد مهدی فولادوند',
+      source: 'https://api.alquran.cloud/v1/quran/fa.fooladvand',
+      note: 'Served via Tanzil.net / AlQuran.cloud — free for non-commercial use with attribution.',
+    },
+  },
+});
+const quranPm = buildQuranPM({
+  dir: 'E:/Programs/Research-en/references/quran-progressive-muslims',
+  manifestEntry: {
+    id: 'en.quranpm', kind: 'quran', language: 'en', direction: 'ltr',
+    name: { fa: 'قرآن — ترجمهٔ مسلمانان مترقی', en: 'Quran — The Message (Progressive Muslims)' },
+    description: {
+      fa: 'ترجمهٔ انگلیسی «The Message» از سازمان مسلمانان مترقی؛ ترجمه‌ای مدرن و تحت‌اللفظی که توسط صاحب اثر به مالکیت عمومی جهانی اهدا شده است. از ویکی‌منبع با حفظ شناسهٔ نسخه‌ها بازنشر می‌شود.',
+      en: '"The Message" — a modern literal English translation by the Progressive Muslims Organization, released into the public domain worldwide by its copyright holder. Republished from Wikisource with page revision IDs preserved.',
+    },
+    license: {
+      type: 'public-domain',
+      attribution: 'The Message: A Modern Literal Translation of the Quran — Progressive Muslims Organization',
+      source: 'https://en.wikisource.org/wiki/Quran_(Progressive_Muslims_Organization)',
+      note: 'Public domain worldwide — released by the copyright holder.',
+    },
+  },
+});
+
+// --- Bible translations
+const opv = buildUSFMTranslation({
+  id: 'fa.opv', dir: path.join(B, 'pesopv/usfm'), fileRe: /^\d\d-([A-Z0-9]{3})pesOPV\.usfm$/,
+  languages: { faFromH: true, enFromH: false },
+  manifestEntry: {
+    id: 'fa.opv', kind: 'bible', language: 'fa', direction: 'rtl',
+    name: { fa: 'ترجمهٔ قدیم', en: 'Old Persian Version (POV)' },
+    description: {
+      fa: 'ترجمهٔ قدیم فارسی (سنت هنری مارتین، بازنگری ۱۸۹۶) — یکی از نخستین ترجمه‌های کامل کتاب مقدس به زبان فارسی، در مالکیت عمومی. متن USFM از eBible.org (pesOPV).',
+      en: 'The Old Persian Version (Henry Martyn tradition, 1896 revision) — one of the earliest complete Persian Bible translations, in the public domain. USFM text from eBible.org (pesOPV).',
+    },
+    license: { type: 'public-domain', attribution: '', source: 'eBible.org pesOPV (Henry Martyn tradition, 1896 revision)', note: '' },
+  },
+  expect: { books: 66, codes: CODES },
+});
+const hotant = buildHotAnt();
+const lxx = buildUSFMTranslation({
+  id: 'gr.lxx', dir: path.join(B, 'lxx/usfm'), fileRe: /^\d\d-([A-Z0-9]{3})grclxx\.usfm$/,
+  languages: { faFromH: false, enFromH: false },
+  manifestEntry: {
+    id: 'gr.lxx', kind: 'bible', language: 'gr', direction: 'ltr',
+    name: { fa: 'ترجمهٔ سبعین (یونانی)', en: 'Septuagint (Rahlfs LXX)' },
+    description: {
+      fa: 'ترجمهٔ سبعین (نسخهٔ رالفس) — یونانیِ عهد عتیق با ۵۲ کتاب شامل آپوکریفای یونانی؛ در مالکیت عمومی. متن USFM از eBible.org (grclxx).',
+      en: 'The Septuagint (Rahlfs edition) — the Greek Old Testament in 52 books including the Greek deuterocanon; public domain. USFM text from eBible.org (grclxx).',
+    },
+    license: { type: 'public-domain', attribution: '', source: 'eBible.org grclxx (Rahlfs Septuagint)', note: '' },
+  },
+});
+const sblgnt = buildSblgnt();
+const kjv = buildUSFMTranslation({
+  id: 'en.kjv', dir: path.join(B, 'archives/eng-kjv-usfm'), fileRe: /^(?:eng-kjv_)?([A-Z0-9]{3})\.usfm$/,
+  languages: { faFromH: false, enFromH: true },
+  manifestEntry: {
+    id: 'en.kjv', kind: 'bible', language: 'en', direction: 'ltr',
+    name: { fa: 'ترجمهٔ کینگ جیمز', en: 'King James Version (KJV)' },
+    description: {
+      fa: 'ترجمهٔ کینگ جیمز (۱۷۶۹)، در مالکیت عمومی؛ متن USFM از eBible.org (eng-kjv). این ترجمه با اجرای tools/fetch-kjv.ps1 به سایت افزوده می‌شود.',
+      en: 'The King James Version (1769), public domain; USFM text from eBible.org (eng-kjv). Built into the site by tools/fetch-kjv.ps1 (optional download).',
+    },
+    license: { type: 'public-domain', attribution: '', source: 'eBible.org eng-kjv (KJV 1769)', note: '' },
+  },
+  expect: { books: 66, codes: CODES },
+});
+
+// --- finalize
+for (const tr of [quranAr, quranFa, quranPm, opv, hotant, lxx, sblgnt, kjv]) {
+  if (!tr) continue;
+  manifest.translations.push(tr.manifestEntry);
+  writeTranslation(tr);
+}
+fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 1), 'utf8');
+
+// ---------------------------------------------------------------- validation
+console.log('\n=== VALIDATION ===');
+const getCh = (trId, code, c) => {
+  const j = JSON.parse(fs.readFileSync(path.join(OUT, 'translations', trId, code, c + '.json'), 'utf8'));
+  return j.v;
+};
+function assert(cond, msg) { if (!cond) fail(msg); else console.log('  ok: ' + msg); }
+
+if (results['fa.opv']) {
+  assert(results['fa.opv'].books === 66 && results['fa.opv'].chapters === 1189, 'fa.opv 66 books / 1189 chapters');
+  assert(results['fa.opv'].verses > 30000 && results['fa.opv'].verses < 32000, 'fa.opv verse total in range (' + results['fa.opv'].verses + ')');
+  assert(getCh('fa.opv', 'GEN', 1)[0].includes('ابتدا'), 'fa.opv Gen 1:1');
+}
+if (results['fa.hotant']) {
+  assert(results['fa.hotant'].books === 66 && results['fa.hotant'].chapters === 1189, 'fa.hotant 66 books / 1189 chapters');
+  const gen1 = getCh('fa.hotant', 'GEN', 1);
+  assert(gen1[0].startsWith('براشیت'), 'fa.hotant Gen 1:1');
+  const rev20 = getCh('fa.hotant', 'REV', 20);
+  assert(rev20[8] === '', 'fa.hotant Rev 20:9 empty');
+}
+{
+  // hot_ant exact verse totals
+  const idx = JSON.parse(fs.readFileSync(path.join(OUT, 'translations', 'fa.hotant', 'index.json'), 'utf8'));
+  let ot = 0, nt = 0;
+  idx.books.forEach((b, i) => { const n = i < 39 ? 'ot' : 'nt'; if (n === 'ot') ot += 0; });
+  const sumVerses = (codes) => codes.reduce((s, c) => {
+    const max = idx.books.find(b => b.id === c).chapters;
+    for (let cnum = 1; cnum <= max; cnum++) s += getCh('fa.hotant', c, cnum).length;
+    return s;
+  }, 0);
+  const otSum = sumVerses(OT_CODES), ntSum = sumVerses(NT_CODES);
+  assert(otSum === 23145, 'fa.hotant OT verses 23,145 (got ' + otSum + ')');
+  assert(ntSum === 7957, 'fa.hotant NT verses 7,957 incl. empty Rev 20:9 (got ' + ntSum + ')');
+}
+if (results['gr.lxx']) {
+  assert(results['gr.lxx'].books === 52, 'gr.lxx 52 books (got ' + results['gr.lxx'].books + ')');
+  assert(getCh('gr.lxx', 'GEN', 1)[0].startsWith('ΕΝ ἀρχῇ'), 'gr.lxx Gen 1:1');
+}
+if (results['gr.sblgnt']) {
+  assert(results['gr.sblgnt'].books === 27 && results['gr.sblgnt'].chapters === 260, 'gr.sblgnt 27 books / 260 chapters');
+  assert(getCh('gr.sblgnt', 'MAT', 1)[0].startsWith('Βίβλος γενέσεως'), 'gr.sblgnt Mt 1:1');
+  assert(getCh('gr.sblgnt', 'JHN', 1)[0].startsWith('Ἐν ἀρχῇ ἦν ὁ λόγος'), 'gr.sblgnt John 1:1');
+}
+if (results['en.kjv']) {
+  assert(results['en.kjv'].books === 66 && results['en.kjv'].chapters === 1189, 'en.kjv 66 books / 1189 chapters');
+  assert(results['en.kjv'].verses === 31102, 'en.kjv 31,102 verses (got ' + results['en.kjv'].verses + ')');
+  assert(getCh('en.kjv', 'JHN', 3)[15].includes('God so loved'), 'en.kjv John 3:16');
+}
+for (const q of ['ar.uthmani', 'fa.fooladvand', 'en.quranpm']) {
+  if (!results[q]) continue;
+  assert(results[q].books === 1 && results[q].chapters === 114, q + ' 1 book / 114 surahs');
+  assert(results[q].verses === 6236, q + ' 6,236 ayat (got ' + results[q].verses + ')');
+  const f1 = getCh(q, 'QUR', 1);
+  assert(f1.length === 7 && f1[0].length > 5, q + ' Fatiha 7 ayat');
+}
+
+console.log('\n=== SUMMARY ===');
+console.log(JSON.stringify(results, null, 1));
+if (warnings.length) console.log('\nWARNINGS (' + warnings.length + '):\n' + warnings.slice(0, 40).join('\n'));
+fs.writeFileSync(path.join(ROOT, 'site/tools/build-report.json'), JSON.stringify({ generated: GEN_DATE, results, warnings }, null, 1), 'utf8');
+console.log('\nDone. Manifest translations: ' + manifest.translations.map(t => t.id).join(', '));
