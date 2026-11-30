@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <!-- GitHub Pages SPA fallback: hands the deep-link path to index.html.
-     If you deploy to a PROJECT page (https://USER.github.io/REPO/), change
-     SITE_ROOT below to '/REPO/'. For user pages and custom domains keep '/'. -->
+     Deployed as a project page (https://sepehrmohamadi.github.io/quranic-bible/),
+     so SITE_ROOT must equal '/<REPO>/'. For user pages and custom domains use '/'. -->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <title>Quranic Bible</title>
   <script>
-    var SITE_ROOT = '/';
+    var SITE_ROOT = '/quranic-bible/';
     try {
       sessionStorage.setItem('qb-redirect', location.pathname + location.search + location.hash);
     } catch (e) { /* storage unavailable — deep-link recovery disabled */ }
@@ -15,6 +15,6 @@
   </script>
 </head>
 <body>
-  <noscript><p>Quranic Bible requires JavaScript. <a href="/">Open the reader</a>.</p></noscript>
+  <noscript><p>Quranic Bible requires JavaScript. <a href="/quranic-bible/">Open the reader</a>.</p></noscript>
 </body>
 </html>

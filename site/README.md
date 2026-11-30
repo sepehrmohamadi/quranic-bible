@@ -36,10 +36,13 @@ powershell -File tools/fetch-kjv.ps1   # optional: download KJV USFM (eBible.org
 
 ## Deploy to GitHub Pages
 
-1. Push this folder as a repo (it is the repo root: `index.html`, `404.html`, `data/`, …).
-2. Repo **Settings → Pages → Deploy from branch → `main` / root**.
-3. Deep links work out of the box: `404.html` (GitHub Pages SPA fallback) hands unknown paths to `index.html`.
-   - **Project pages** (`https://USER.github.io/REPO/`): set `SITE_ROOT = '/REPO/'` at the top of `404.html`.
+Deployment is automated: `.github/workflows/deploy.yml` (at the repo root, one level above this folder) publishes `site/` on every push to `main` that touches `site/**` or the workflow itself.
+
+1. One-time setup: repo **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+2. Deep links work out of the box: `404.html` (SPA fallback) hands unknown paths to `index.html`.
+   - The site deploys as a **project page** (`https://sepehrmohamadi.github.io/quranic-bible/`), so `SITE_ROOT = '/quranic-bible/'` at the top of `404.html` — update it if the repo name ever changes.
+   - The workflow sets `include-hidden-files: true` on `upload-pages-artifact` so `.nojekyll` ships with the artifact.
+3. Run locally with `node tools/serve.mjs`, which mimics the same 404-fallback; the reader auto-detects the base path from the URL, so no code changes are needed between local and Pages.
 
 ## Folder layout
 
