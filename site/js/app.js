@@ -258,13 +258,13 @@ function selectionRef() {
   const idx = indexCache[state.translation];
   const book = idx.books[currentBookIndex()];
   const tr = manifest.translations.find(x => x.id === state.translation);
-  const fr = formatVerses(state.verses);
+  const fr = QB_STATE.uiLang === 'fa' ? toFa(formatVerses(state.verses)) : formatVerses(state.verses);
   let ref;
   if (book.chapterNames) {
     const cn = book.chapterNames[state.chapter - 1];
-    ref = (QB_STATE.uiLang === 'fa' ? cn.ar : (cn.en || cn.enT)) + ' ' + state.chapter + ':' + fr;
+    ref = (QB_STATE.uiLang === 'fa' ? cn.ar : (cn.en || cn.enT)) + ' ' + num(state.chapter) + ':' + fr;
   } else {
-    ref = bookName(book, QB_STATE.uiLang) + ' ' + state.chapter + ':' + fr;
+    ref = bookName(book, QB_STATE.uiLang) + ' ' + num(state.chapter) + ':' + fr;
   }
   return { ref, trName: tr.name[QB_STATE.uiLang] || tr.name.en };
 }

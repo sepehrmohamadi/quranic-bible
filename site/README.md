@@ -40,7 +40,7 @@ Deployment is automated: `.github/workflows/deploy.yml` (at the repo root, one l
 
 1. One-time setup: repo **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 2. Deep links work out of the box: `404.html` (SPA fallback) hands unknown paths to `index.html`.
-   - The site deploys as a **project page** (`https://sepehrmohamadi.github.io/quranic-bible/`), so `SITE_ROOT = '/quranic-bible/'` at the top of `404.html` — update it if the repo name ever changes.
+   - `404.html` auto-detects the site root at runtime (deep links start with a translation id containing a dot, so on `*.github.io` a dotless first segment is the repo name) — nothing to edit when the repo name changes, and it works identically on localhost, user pages and custom domains.
    - The workflow sets `include-hidden-files: true` on `upload-pages-artifact` so `.nojekyll` ships with the artifact.
 3. Run locally with `node tools/serve.mjs`, which mimics the same 404-fallback; the reader auto-detects the base path from the URL, so no code changes are needed between local and Pages.
 
