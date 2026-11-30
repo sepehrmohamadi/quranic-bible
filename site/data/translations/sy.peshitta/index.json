@@ -1,0 +1,227 @@
+{
+ "books": [
+  {
+   "id": "MAT",
+   "name": {
+    "fa": "متی",
+    "en": "Matthew"
+   },
+   "chapters": 28
+  },
+  {
+   "id": "MRK",
+   "name": {
+    "fa": "مرقس",
+    "en": "Mark"
+   },
+   "chapters": 16
+  },
+  {
+   "id": "LUK",
+   "name": {
+    "fa": "لوقا",
+    "en": "Luke"
+   },
+   "chapters": 24
+  },
+  {
+   "id": "JHN",
+   "name": {
+    "fa": "یوحنا",
+    "en": "John"
+   },
+   "chapters": 21
+  },
+  {
+   "id": "ACT",
+   "name": {
+    "fa": "اعمال رسولان",
+    "en": "Acts"
+   },
+   "chapters": 28
+  },
+  {
+   "id": "ROM",
+   "name": {
+    "fa": "رومیان",
+    "en": "Romans"
+   },
+   "chapters": 16
+  },
+  {
+   "id": "1CO",
+   "name": {
+    "fa": "اول قرنتیان",
+    "en": "1 Corinthians"
+   },
+   "chapters": 16
+  },
+  {
+   "id": "2CO",
+   "name": {
+    "fa": "دوم قرنتیان",
+    "en": "2 Corinthians"
+   },
+   "chapters": 13
+  },
+  {
+   "id": "GAL",
+   "name": {
+    "fa": "غلاطیان",
+    "en": "Galatians"
+   },
+   "chapters": 6
+  },
+  {
+   "id": "EPH",
+   "name": {
+    "fa": "افسسیان",
+    "en": "Ephesians"
+   },
+   "chapters": 6
+  },
+  {
+   "id": "PHP",
+   "name": {
+    "fa": "فیلیپیان",
+    "en": "Philippians"
+   },
+   "chapters": 4
+  },
+  {
+   "id": "COL",
+   "name": {
+    "fa": "کولسیان",
+    "en": "Colossians"
+   },
+   "chapters": 4
+  },
+  {
+   "id": "1TH",
+   "name": {
+    "fa": "اول تسالونیکیان",
+    "en": "1 Thessalonians"
+   },
+   "chapters": 5
+  },
+  {
+   "id": "2TH",
+   "name": {
+    "fa": "دوم تسالونیکیان",
+    "en": "2 Thessalonians"
+   },
+   "chapters": 3
+  },
+  {
+   "id": "1TI",
+   "name": {
+    "fa": "اول تیموتئوس",
+    "en": "1 Timothy"
+   },
+   "chapters": 6
+  },
+  {
+   "id": "2TI",
+   "name": {
+    "fa": "دوم تیموتئوس",
+    "en": "2 Timothy"
+   },
+   "chapters": 4
+  },
+  {
+   "id": "TIT",
+   "name": {
+    "fa": "تیطوس",
+    "en": "Titus"
+   },
+   "chapters": 3
+  },
+  {
+   "id": "PHM",
+   "name": {
+    "fa": "فیلیمون",
+    "en": "Philemon"
+   },
+   "chapters": 1
+  },
+  {
+   "id": "HEB",
+   "name": {
+    "fa": "عبرانیان",
+    "en": "Hebrews"
+   },
+   "chapters": 13
+  },
+  {
+   "id": "JAS",
+   "name": {
+    "fa": "یعقوب",
+    "en": "James"
+   },
+   "chapters": 5
+  },
+  {
+   "id": "1PE",
+   "name": {
+    "fa": "اول پطرس",
+    "en": "1 Peter"
+   },
+   "chapters": 5
+  },
+  {
+   "id": "2PE",
+   "name": {
+    "fa": "دوم پطرس",
+    "en": "2 Peter"
+   },
+   "chapters": 3
+  },
+  {
+   "id": "1JN",
+   "name": {
+    "fa": "اول یوحنا",
+    "en": "1 John"
+   },
+   "chapters": 5
+  },
+  {
+   "id": "2JN",
+   "name": {
+    "fa": "دوم یوحنا",
+    "en": "2 John"
+   },
+   "chapters": 1
+  },
+  {
+   "id": "3JN",
+   "name": {
+    "fa": "سوم یوحنا",
+    "en": "3 John"
+   },
+   "chapters": 1
+  },
+  {
+   "id": "JUD",
+   "name": {
+    "fa": "یهودا",
+    "en": "Jude"
+   },
+   "chapters": 1
+  },
+  {
+   "id": "REV",
+   "name": {
+    "fa": "مکاشفه",
+    "en": "Revelation"
+   },
+   "chapters": 22
+  }
+ ],
+ "provenance": {
+  "source": "https://www.tertullian.org/rpearse/thesyriaclibrary/new_testament.htm",
+  "fetched": "2026-11-30",
+  "license": "public-domain",
+  "attribution": "The Syriac New Testament (Peshitta) — British and Foreign Bible Society, 1905 printing; digital transcription by John Richards (2001), hosted by Roger Pearse (tertullian.org)",
+  "note": "Public domain — stated verbatim on the hosting page."
+ }
+}

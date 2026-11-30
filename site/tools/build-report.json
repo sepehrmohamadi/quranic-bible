@@ -43,12 +43,26 @@
    "searchWords": 43234,
    "searchKB": 2590
   },
+  "he.wlc": {
+   "books": 39,
+   "chapters": 929,
+   "verses": 23213,
+   "searchWords": 55761,
+   "searchKB": 2024
+  },
   "gr.sblgnt": {
    "books": 27,
    "chapters": 260,
    "verses": 7953,
    "searchWords": 17347,
    "searchKB": 802
+  },
+  "sy.peshitta": {
+   "books": 27,
+   "chapters": 260,
+   "verses": 7957,
+   "searchWords": 16449,
+   "searchKB": 653
   }
  },
  "warnings": [

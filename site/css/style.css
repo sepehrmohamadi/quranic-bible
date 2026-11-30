@@ -206,6 +206,10 @@ html, body {
 }
 
 .content[dir='rtl'] .verse { text-align: right; }
+
+/* Script-specific fonts for the source-language texts (lang attr set by app.js) */
+.content[lang='he'] .verse { font-family: 'SBL Hebrew', 'Ezra SIL', 'David', 'Times New Roman', 'Segoe UI', serif; }
+.content[lang='sy'] .verse { font-family: 'Estrangelo Edessa', 'Noto Sans Syriac Eastern', 'Noto Sans Syriac', 'Segoe UI Historic', sans-serif; }
 .content[dir='ltr'] .verse { text-align: left; }
 
 /* Hebrew/Aramaic transliteration module keeps Persian UI but LTR source */

@@ -60,6 +60,25 @@ const MORPHGNT_MAP = {
   '1Jn':'1JN', '2Jn':'2JN', '3Jn':'3JN', Jud:'JUD', Re:'REV',
 };
 
+// OSIS book file names (morphhb wlc/osis/*.xml) → USFM codes
+const OSIS_MAP = {
+  Gen:'GEN', Exod:'EXO', Lev:'LEV', Num:'NUM', Deut:'DEU', Josh:'JOS', Judg:'JDG', Ruth:'RUT',
+  '1Sam':'1SA', '2Sam':'2SA', '1Kgs':'1KI', '2Kgs':'2KI', '1Chr':'1CH', '2Chr':'2CH',
+  Ezra:'EZR', Neh:'NEH', Esth:'EST', Job:'JOB', Ps:'PSA', Prov:'PRO', Eccl:'ECC', Song:'SNG',
+  Isa:'ISA', Jer:'JER', Lam:'LAM', Ezek:'EZK', Dan:'DAN', Hos:'HOS', Joel:'JOL', Amos:'AMO',
+  Obad:'OBA', Jonah:'JON', Mic:'MIC', Nah:'NAM', Hab:'HAB', Zeph:'ZEP', Hag:'HAG', Zech:'ZEC', Mal:'MAL',
+};
+
+// book headings inside the John Richards / BFBS-1905 Peshitta HTML (tertullian.org)
+const PNT_MAP = {
+  Matthew:'MAT', Mark:'MRK', Luke:'LUK', John:'JHN', Acts:'ACT', Romans:'ROM',
+  '1Corinthians':'1CO', '2Corinthians':'2CO', Galatians:'GAL', Ephesians:'EPH',
+  Philippians:'PHP', Colossians:'COL', '1Thessalonians':'1TH', '2Thessalonians':'2TH',
+  '1Timothy':'1TI', '2Timothy':'2TI', Titus:'TIT', Philemon:'PHM', Hebrews:'HEB',
+  James:'JAS', '1Peter':'1PE', '2Peter':'2PE', '1John':'1JN', '2John':'2JN',
+  '3John':'3JN', Jude:'JUD', Revelation:'REV',
+};
+
 // ---------------------------------------------------------------- helpers
 const warnings = [];
 const results = {};   // id → stats
@@ -188,6 +207,9 @@ function normalizeSearchText(text) {
   return String(text)
     .toLowerCase()
     .replace(/[\u0640\u064B-\u065F\u0670\u0610-\u061A\u06D6-\u06ED\u08D3-\u08FF\u200B-\u200F\u202A-\u202E]/g, '')
+    .replace(/[\u0591-\u05C7]/g, '')                  // Hebrew niqqud + teamim
+    .replace(/[\u0700-\u070F\u0730-\u074F]/g, '')     // Syriac marks + punctuation (܀ …)
+    .replace(/\u0724/g, '\u0723')                     // Syriac final semkath → semkath
     .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627') // آ أ إ ٱ → ا
     .replace(/[\u064A\u0649]/g, '\u06CC')             // ي ى → ی
     .replace(/\u0643/g, '\u06A9')                     // ك → ک
@@ -400,6 +422,154 @@ function buildSblgnt() {
   };
 }
 
+// ------------------------------------------------------- WLC / OSHB (he.wlc)
+// Plain reading text from the OSIS XML: word contents joined with spaces.
+// The per-word lemma/morph attributes stay in the local library only — the
+// site ships the reading text (with niqqud + teamim), not the analysis layer.
+function osisVerseText(inner) {
+  return inner
+    .replace(/<note[\s\S]*?<\/note>/g, '')   // editorial remarks + KJV mapping + qere apparatus
+    .replace(/<[^>]+>/g, ' ')                // strip tags, keep text and <seg> punctuation
+    .replace(/\//g, '')                      // OSHB morpheme separator (בְּ/רֵאשִׁית → בְּרֵאשִׁית)
+    .replace(/\s+/g, ' ')
+    .replace(/ *\u05BE */g, '\u05BE')        // tighten maqqef
+    .replace(/ *\u05C3/g, '\u05C3')          // tighten sof pasuq
+    .trim();
+}
+
+function buildWlcOsis() {
+  console.log('Building he.wlc from wlc/osis');
+  const dir = path.join(B, 'wlc/osis');
+  const files = fs.readdirSync(dir).filter(f => f.endsWith('.xml') && f !== 'VerseMap.xml');
+  if (files.length !== 39) fail('wlc: ' + files.length + ' book files, expected 39');
+  const byCode = {};
+  for (const f of files) {
+    const osis = f.replace(/\.xml$/, '');
+    const code = OSIS_MAP[osis];
+    if (!code) fail('wlc: unknown OSIS book ' + osis);
+    const text = fs.readFileSync(path.join(dir, f), 'utf8');
+    const chapters = new Map();
+    const vRe = /<verse osisID="([^"]+)"[^>]*>([\s\S]*?)<\/verse>/g;
+    let m;
+    while ((m = vRe.exec(text))) {
+      const [, c, v] = m[1].split('.');
+      const vMap = chapters.get(+c) || new Map();
+      if (vMap.has(+v)) fail('wlc: duplicate verse ' + m[1]);
+      vMap.set(+v, osisVerseText(m[2]));
+      chapters.set(+c, vMap);
+    }
+    if (chapters.size === 0) fail('wlc: no verses in ' + f);
+    const denseCh = new Map();
+    for (const [n, vMap] of chapters) denseCh.set(n, dense(vMap, 'he.wlc ' + code + ' ' + n));
+    byCode[code] = { code, name: { fa: CODE_INFO[code].fa, en: CODE_INFO[code].en }, chapters: denseCh };
+  }
+  const books = OT_CODES.map(c => { if (!byCode[c]) fail('wlc: missing ' + c); return byCode[c]; });
+  const manifestEntry = {
+    id: 'he.wlc', kind: 'bible', language: 'he', direction: 'rtl',
+    name: { fa: 'عهد عتیق عبری (WLC)', en: 'Hebrew Old Testament (WLC)' },
+    description: {
+      fa: 'متن عبری عهد عتیق بر پایهٔ Westminster Leningrad Codex (WLC، ویراست ۴.۲۰) — نویسه‌گردانی دیجیتالِ استاندارد از قانون لنینگراد B19A (سال ۱۰۰۸ میلادی) به‌کار Groves Center. متن WLC در مالکیت عمومی است، همان‌گونه که در سرصفحهٔ OSIS خودش تصریح شده است. نشانه‌گذاری واژه‌به‌واژهٔ ریشه و صرف و نشانه‌گذاری OSIS از پروژهٔ Open Scriptures Hebrew Bible (OSHB) است با مجوز CC BY 4.0 که در همین‌جا به آن اعتبار داده می‌شود؛ لایهٔ تحلیلی در کتابخانهٔ محلی پروژه نگه داشته شده و متن قرائت به سایت می‌آید. شماره‌گذاری آیه‌ها بر مبنای تقسیم‌بندی خودِ متن عبری است (عنوان مزامیر آیهٔ ۱ به‌شمار می‌آید و مجموع مزامیر ۲٬۵۲۷ آیه است)؛ هر ترجمه در این سایت شماره‌گذاری خودش را دارد. از یادداشت‌های حاشیهٔ قِری/کتیبِ منبع صرف‌نظر شده و متن کتیب همراه نشانهٔ پایان آیه (׃) حفظ شده است.',
+      en: 'The Hebrew Old Testament — Westminster Leningrad Codex (WLC 4.20), the standard digital transcription of the Leningrad Codex B19A (1008 CE) produced under the Groves Center. The WLC text is in the Public Domain, as declared in its own OSIS work header. The word-level lemma/morphology encoding and OSIS markup come from the Open Scriptures Hebrew Bible (OSHB) project, licensed CC BY 4.0 and credited here; the analysis layer stays in the local library and the site ships the reading text. Versification follows the Hebrew text divisions (a Psalm superscription counts as verse 1, giving Psalms 2,527 verses); every translation on this site keeps its own numbering. The source module\u2019s ketiv/qere margin is not carried; the reading text keeps the ketiv with verse-end sof pasuq (\u05C3).',
+    },
+    license: {
+      type: 'public-domain',
+      attribution: 'Westminster Leningrad Codex — Groves Center / Westminster Theological Seminary (text: Public Domain); Open Scriptures Hebrew Bible Project (OSIS + lemma/morphology encoding: CC BY 4.0)',
+      source: 'https://github.com/openscriptures/morphhb',
+      note: 'The WLC Hebrew text is Public Domain; the OSHB OSIS/lemma/morphology encoding is CC BY 4.0 and is attributed here.',
+    },
+  };
+  return { id: 'he.wlc', books, provenance: provenanceFrom(manifestEntry), manifestEntry };
+}
+
+// ------------------------------------------------------- Peshitta (sy.peshitta)
+// John Richards\u2019 digital transcription of the BFBS 1905 Peshitta NT, hosted
+// inline on Roger Pearse\u2019s Syriac Library page: chapter headings like
+// "<br>Matthew  1<br>" (one header — 1John — lacks the leading <br>), verses
+// as "  N  text ܀" lines; all Syriac stored as numeric character references.
+function decodeEntities(s) {
+  return s
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n))
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, n) => String.fromCodePoint(parseInt(n, 16)));
+}
+
+// Verse numbers normally sit on their own physical line; in one spot
+// (Rev 20:8/9) the next number is embedded mid-line right after the previous
+// verse's end-mark entity, so split it back out before decoding.
+function splitInlineVerses(raw) {
+  const out = [];
+  let rest = raw, pending = null;
+  for (;;) {
+    const im = /&#1792;\s*(\d{1,3})\s{1,3}/.exec(rest);
+    if (!im) { out.push({ num: pending, text: rest }); break; }
+    out.push({ num: pending, text: rest.slice(0, im.index) + '&#1792;' });
+    pending = +im[1];
+    rest = rest.slice(im.index + im[0].length);
+  }
+  return out;
+}
+
+function buildPeshitta() {
+  console.log('Building sy.peshitta from syr/bfbs1905');
+  const file = path.join(B, 'syr/bfbs1905/new_testament.htm');
+  if (!fs.existsSync(file)) { warn('sy.peshitta source missing — SKIPPED'); return null; }
+  const lines = fs.readFileSync(file, 'utf8').replace(/\r\n?/g, '\n').split('\n');
+  const byCode = new Map();
+  const headerRe = /^(?:<br>)?([A-Za-z0-9 .]+?)\s+(\d+)<br>\s*$/;
+  const verseRe = /^\s*(\d+)\s+(.+?)\s*$/;
+  let cur = null, chapter = 0;
+  for (const raw of lines) {
+    const hm = raw.match(headerRe);
+    if (hm) {
+      const code = PNT_MAP[hm[1].trim()];
+      if (!code) fail('peshitta: unknown book heading "' + hm[1] + '"');
+      if (!byCode.has(code)) byCode.set(code, { code, name: { fa: CODE_INFO[code].fa, en: CODE_INFO[code].en }, chapters: new Map() });
+      cur = byCode.get(code);
+      chapter = +hm[2];
+      if (cur.chapters.has(chapter)) fail('peshitta: duplicate chapter ' + code + ' ' + chapter);
+      cur.chapters.set(chapter, new Map());
+      continue;
+    }
+    if (!cur) continue;
+    const vm = raw.match(verseRe);
+    if (!vm) continue;                      // <br> lines, </span>, footer prose …
+    const vMap = cur.chapters.get(chapter);
+    for (const seg of splitInlineVerses(vm[2])) {
+      const n = seg.num !== null ? seg.num : +vm[1];
+      const text = decodeEntities(seg.text)
+        .replace(/[\u0700-\u070F]/g, '')      // ܀ verse-end / book-end marks + abbreviation signs
+        .replace(/<[^>]+>/g, '')
+        .replace(/[ \t]+/g, ' ')
+        .trim();
+      if (!text) warn('peshitta: empty verse ' + cur.code + ' ' + chapter + ':' + n);
+      if (vMap.has(n)) fail('peshitta: duplicate verse ' + cur.code + ' ' + chapter + ':' + n);
+      vMap.set(n, text);
+    }
+  }
+  if (byCode.size !== 27) fail('peshitta: ' + byCode.size + ' books, expected 27');
+  for (const b of byCode.values()) {
+    if (b.chapters.size === 0) fail('peshitta: no verses in ' + b.code);
+    const denseCh = new Map();
+    for (const [n, vMap] of b.chapters) denseCh.set(n, dense(vMap, 'sy.peshitta ' + b.code + ' ' + n));
+    b.chapters = denseCh;
+  }
+  const books = NT_CODES.map(c => { if (!byCode.has(c)) fail('peshitta: missing ' + c); return byCode.get(c); });
+  const manifestEntry = {
+    id: 'sy.peshitta', kind: 'bible', language: 'sy', direction: 'rtl',
+    name: { fa: 'عهد جدید سریانی (پشیتا)', en: 'Syriac New Testament (Peshitta)' },
+    description: {
+      fa: 'عهد جدید سریانی (پشیتا) بر پایهٔ چاپ انجمن کتاب مقدس بریتانیا و خارجی (BFBS)، لندن ۱۹۰۵؛ نسخهٔ دیجیتال به‌دست جان ریچاردز (۱۵ مهٔ ۲۰۰۱) و میزبانی‌شده در کتابخانهٔ سریانی راجر پیرس (tertullian.org)؛ صفحهٔ میزبان به‌تصریح آن را «Public domain» اعلام کرده است. هر ۲۷ کتاب — از جمله پنج کتاب متأخر (دوم پطرس، دوم و سوم یوحنا، یهودا و مکاشفه) — در همین چاپ آمده است و شماره‌گذاری آیه‌ها با شماره‌گذاری رایج (هم‌ارز کینگ جیمز) یکسان است؛ بند مرد زانی (یوحنا ۷:۵۳–۸:۱۱) در همین چاپ موجود است.',
+      en: 'The Syriac New Testament (Peshitta) after the British and Foreign Bible Society printing, London 1905; digitized by John Richards (15 May 2001) and hosted on Roger Pearse\u2019s Syriac Library (tertullian.org); the hosting page states verbatim that it is "Public domain". All 27 books — including the five later books (2 Peter, 2\u20133 John, Jude, Revelation) — appear in this printing, and versification matches the common (KJV-equivalent) numbering; the pericope adulterae (John 7:53\u20138:11) is included in this printing.',
+    },
+    license: {
+      type: 'public-domain',
+      attribution: 'The Syriac New Testament (Peshitta) — British and Foreign Bible Society, 1905 printing; digital transcription by John Richards (2001), hosted by Roger Pearse (tertullian.org)',
+      source: 'https://www.tertullian.org/rpearse/thesyriaclibrary/new_testament.htm',
+      note: 'Public domain — stated verbatim on the hosting page.',
+    },
+  };
+  return { id: 'sy.peshitta', books, provenance: provenanceFrom(manifestEntry), manifestEntry };
+}
+
 // ---------------------------------------------------------------- Quran
 function quranVerseMap(file) {
   const j = readJSON(file);
@@ -557,6 +727,8 @@ const lxx = buildUSFMTranslation({
   },
 });
 const sblgnt = buildSblgnt();
+const wlc = buildWlcOsis();
+const peshitta = buildPeshitta();
 const kjv = buildUSFMTranslation({
   id: 'en.kjv', dir: path.join(B, 'archives/eng-kjv-usfm'), fileRe: /^(?:eng-kjv_)?([A-Z0-9]{3})\.usfm$/,
   languages: { faFromH: false, enFromH: true },
@@ -573,7 +745,7 @@ const kjv = buildUSFMTranslation({
 });
 
 // --- finalize
-for (const tr of [quranAr, quranFa, quranPm, opv, hotant, lxx, sblgnt, kjv]) {
+for (const tr of [quranAr, quranFa, quranPm, opv, hotant, lxx, wlc, sblgnt, peshitta, kjv]) {
   if (!tr) continue;
   manifest.translations.push(tr.manifestEntry);
   writeTranslation(tr);
@@ -628,6 +800,23 @@ if (results['en.kjv']) {
   assert(results['en.kjv'].verses === 31102, 'en.kjv 31,102 verses (got ' + results['en.kjv'].verses + ')');
   assert(getCh('en.kjv', 'JHN', 3)[15].includes('God so loved'), 'en.kjv John 3:16');
 }
+if (results['he.wlc']) {
+  assert(results['he.wlc'].books === 39 && results['he.wlc'].chapters === 929, 'he.wlc 39 books / 929 chapters');
+  assert(results['he.wlc'].verses === 23213, 'he.wlc 23,213 verses (got ' + results['he.wlc'].verses + ')');
+  const bare = s => s.replace(/[\u0591-\u05C7]/g, '');
+  assert(bare(getCh('he.wlc', 'GEN', 1)[0]).startsWith('בראשית'), 'he.wlc Gen 1:1');
+  assert(bare(getCh('he.wlc', 'PSA', 3)[0]).startsWith('מזמור'), 'he.wlc Ps 3:1 = superscription as verse 1');
+  assert(bare(getCh('he.wlc', 'EXO', 3)[13]).includes('אהיה אשר אהיה'), 'he.wlc Exod 3:14');
+}
+if (results['sy.peshitta']) {
+  assert(results['sy.peshitta'].books === 27 && results['sy.peshitta'].chapters === 260, 'sy.peshitta 27 books / 260 chapters');
+  assert(results['sy.peshitta'].verses === 7957, 'sy.peshitta 7,957 verses (got ' + results['sy.peshitta'].verses + ')');
+  assert(getCh('sy.peshitta', 'MAT', 1)[0].startsWith('ܟܬܒܐ'), 'sy.peshitta Mt 1:1');
+  assert(getCh('sy.peshitta', 'JHN', 1)[0].includes('ܐܠܗܐ'), 'sy.peshitta Jhn 1:1');
+  assert(getCh('sy.peshitta', 'JHN', 7).length === 53 && getCh('sy.peshitta', 'JHN', 8).length === 59, 'sy.peshitta John 7=53 / 8=59 (pericope adulterae numbering matches KJV)');
+  const r20 = getCh('sy.peshitta', 'REV', 20);
+  assert(r20.length === 15 && r20[8].includes('ܢܘܪܐ'), 'sy.peshitta Rev 20:9 recovered from inline numbering');
+}
 for (const q of ['ar.uthmani', 'fa.fooladvand', 'en.quranpm']) {
   if (!results[q]) continue;
   assert(results[q].books === 1 && results[q].chapters === 114, q + ' 1 book / 114 surahs');
@@ -678,6 +867,10 @@ for (const q of ['ar.uthmani', 'fa.fooladvand', 'en.quranpm']) {
       'gr.sblgnt search «αρχη» → JHN 1:1');
   if (results['en.kjv'])
     assert(hasRef(searchFind('en.kjv', 'beginning'), 0, 1, 1), 'en.kjv search «beginning» → GEN 1:1');
+  if (results['he.wlc'])
+    assert(hasRef(searchFind('he.wlc', 'אלהים'), OT_CODES.indexOf('GEN'), 1, 1), 'he.wlc search «אלהים» → GEN 1:1');
+  if (results['sy.peshitta'])
+    assert(hasRef(searchFind('sy.peshitta', 'ܐܠܗܐ'), NT_CODES.indexOf('JHN'), 1, 1), 'sy.peshitta search «ܐܠܗܐ» → JHN 1:1');
 }
 
 console.log('\n=== SUMMARY ===');

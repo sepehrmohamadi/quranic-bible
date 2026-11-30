@@ -186,6 +186,7 @@ async function renderRoute(route, opts) {
 
   // direction + document chrome
   content.dir = trEntry.direction;
+  content.lang = trEntry.language;           // lets CSS pick script-appropriate fonts (he/sy/gr)
   document.title = chapterLabel() + ' — ' + t('appName');
   el('chapter-label').textContent = chapterLabel();
   el('translation-select').value = state.translation;
@@ -476,6 +477,9 @@ function normalizeSearchText(text) {
   return String(text)
     .toLowerCase()
     .replace(/[\u0640\u064B-\u065F\u0670\u0610-\u061A\u06D6-\u06ED\u08D3-\u08FF\u200B-\u200F\u202A-\u202E]/g, '')
+    .replace(/[\u0591-\u05C7]/g, '')                  // Hebrew niqqud + teamim
+    .replace(/[\u0700-\u070F\u0730-\u074F]/g, '')     // Syriac marks + punctuation (܀ …)
+    .replace(/\u0724/g, '\u0723')                     // Syriac final semkath → semkath
     .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627') // آ أ إ ٱ → ا
     .replace(/[\u064A\u0649]/g, '\u06CC')             // ي ى → ی
     .replace(/\u0643/g, '\u06A9')                     // ك → ک

@@ -125,6 +125,26 @@
    }
   },
   {
+   "id": "he.wlc",
+   "kind": "bible",
+   "language": "he",
+   "direction": "rtl",
+   "name": {
+    "fa": "عهد عتیق عبری (WLC)",
+    "en": "Hebrew Old Testament (WLC)"
+   },
+   "description": {
+    "fa": "متن عبری عهد عتیق بر پایهٔ Westminster Leningrad Codex (WLC، ویراست ۴.۲۰) — نویسه‌گردانی دیجیتالِ استاندارد از قانون لنینگراد B19A (سال ۱۰۰۸ میلادی) به‌کار Groves Center. متن WLC در مالکیت عمومی است، همان‌گونه که در سرصفحهٔ OSIS خودش تصریح شده است. نشانه‌گذاری واژه‌به‌واژهٔ ریشه و صرف و نشانه‌گذاری OSIS از پروژهٔ Open Scriptures Hebrew Bible (OSHB) است با مجوز CC BY 4.0 که در همین‌جا به آن اعتبار داده می‌شود؛ لایهٔ تحلیلی در کتابخانهٔ محلی پروژه نگه داشته شده و متن قرائت به سایت می‌آید. شماره‌گذاری آیه‌ها بر مبنای تقسیم‌بندی خودِ متن عبری است (عنوان مزامیر آیهٔ ۱ به‌شمار می‌آید و مجموع مزامیر ۲٬۵۲۷ آیه است)؛ هر ترجمه در این سایت شماره‌گذاری خودش را دارد. از یادداشت‌های حاشیهٔ قِری/کتیبِ منبع صرف‌نظر شده و متن کتیب همراه نشانهٔ پایان آیه (׃) حفظ شده است.",
+    "en": "The Hebrew Old Testament — Westminster Leningrad Codex (WLC 4.20), the standard digital transcription of the Leningrad Codex B19A (1008 CE) produced under the Groves Center. The WLC text is in the Public Domain, as declared in its own OSIS work header. The word-level lemma/morphology encoding and OSIS markup come from the Open Scriptures Hebrew Bible (OSHB) project, licensed CC BY 4.0 and credited here; the analysis layer stays in the local library and the site ships the reading text. Versification follows the Hebrew text divisions (a Psalm superscription counts as verse 1, giving Psalms 2,527 verses); every translation on this site keeps its own numbering. The source module’s ketiv/qere margin is not carried; the reading text keeps the ketiv with verse-end sof pasuq (׃)."
+   },
+   "license": {
+    "type": "public-domain",
+    "attribution": "Westminster Leningrad Codex — Groves Center / Westminster Theological Seminary (text: Public Domain); Open Scriptures Hebrew Bible Project (OSIS + lemma/morphology encoding: CC BY 4.0)",
+    "source": "https://github.com/openscriptures/morphhb",
+    "note": "The WLC Hebrew text is Public Domain; the OSHB OSIS/lemma/morphology encoding is CC BY 4.0 and is attributed here."
+   }
+  },
+  {
    "id": "gr.sblgnt",
    "kind": "bible",
    "language": "gr",
@@ -142,6 +162,26 @@
     "attribution": "The Greek New Testament: SBL Edition — © 2010 Society of Biblical Literature and Logos Bible Software",
     "source": "https://github.com/morphgnt/sblgnt",
     "note": "MorphGNT edition (lemma text columns joined); critical-text versification (e.g. John 8:1–11 absent)."
+   }
+  },
+  {
+   "id": "sy.peshitta",
+   "kind": "bible",
+   "language": "sy",
+   "direction": "rtl",
+   "name": {
+    "fa": "عهد جدید سریانی (پشیتا)",
+    "en": "Syriac New Testament (Peshitta)"
+   },
+   "description": {
+    "fa": "عهد جدید سریانی (پشیتا) بر پایهٔ چاپ انجمن کتاب مقدس بریتانیا و خارجی (BFBS)، لندن ۱۹۰۵؛ نسخهٔ دیجیتال به‌دست جان ریچاردز (۱۵ مهٔ ۲۰۰۱) و میزبانی‌شده در کتابخانهٔ سریانی راجر پیرس (tertullian.org)؛ صفحهٔ میزبان به‌تصریح آن را «Public domain» اعلام کرده است. هر ۲۷ کتاب — از جمله پنج کتاب متأخر (دوم پطرس، دوم و سوم یوحنا، یهودا و مکاشفه) — در همین چاپ آمده است و شماره‌گذاری آیه‌ها با شماره‌گذاری رایج (هم‌ارز کینگ جیمز) یکسان است؛ بند مرد زانی (یوحنا ۷:۵۳–۸:۱۱) در همین چاپ موجود است.",
+    "en": "The Syriac New Testament (Peshitta) after the British and Foreign Bible Society printing, London 1905; digitized by John Richards (15 May 2001) and hosted on Roger Pearse’s Syriac Library (tertullian.org); the hosting page states verbatim that it is \"Public domain\". All 27 books — including the five later books (2 Peter, 2–3 John, Jude, Revelation) — appear in this printing, and versification matches the common (KJV-equivalent) numbering; the pericope adulterae (John 7:53–8:11) is included in this printing."
+   },
+   "license": {
+    "type": "public-domain",
+    "attribution": "The Syriac New Testament (Peshitta) — British and Foreign Bible Society, 1905 printing; digital transcription by John Richards (2001), hosted by Roger Pearse (tertullian.org)",
+    "source": "https://www.tertullian.org/rpearse/thesyriaclibrary/new_testament.htm",
+    "note": "Public domain — stated verbatim on the hosting page."
    }
   }
  ]

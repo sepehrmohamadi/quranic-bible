@@ -13,12 +13,12 @@ A dependency-free static reader for the **Quran and the Bible** — Persian UI b
     the link or a formatted quote (reference + translation name) from the floating share bar
   - clicking any verse updates the URL instantly (shareable)
 - **Persian UI default** («فا/EN» toggle), RTL/LTR aware per translation
-- 7 translations: 3 Quran entries (Uthmani Arabic, Fooladvand fa, Progressive Muslims en) + 4 Bibles (Old Persian Version, HOT_ANT transliteration, Rahlfs LXX, SBLGNT Greek) — **KJV** included when built (see below)
+- 9 translations: 3 Quran entries (Uthmani Arabic, Fooladvand fa, Progressive Muslims en) + 6 Bibles (Old Persian Version, HOT_ANT transliteration, Rahlfs LXX, Hebrew WLC, SBLGNT Greek, Peshitta Syriac) — **KJV** included when built (see below)
 - Book drawer, chapter picker, About panel with live license data
 - **Full-text search** within the active translation (🔍 button or `/`): build-time
   inverted index per translation (`data/translations/<id>/search.json`, lazy-loaded),
   multi-word AND queries, exact words with prefix fallback (3+ letters or trailing
-  `*`), diacritic/letter folding for Persian, Arabic, Greek and English — results
+  `*`), diacritic/letter folding for Persian, Arabic, Greek, Hebrew, Syriac and English — results
   deep-link to the verse with a highlighted snippet
 - Dark/light theme, everything persisted in `localStorage`
 
@@ -67,4 +67,4 @@ LICENSE (GPL-3.0)  LICENSES.md      site license + per-text license table
 
 ## Licensing
 
-Site code: **GPL-3.0**. Original content: **CC BY-SA 4.0**. Bundled texts keep their own licenses — public domain (OPV, KJV, LXX, Arabic Quran, Progressive Muslims Quran), CC BY 4.0 (SBLGNT), non-commercial-with-attribution (Fooladvand, HOT_ANT). Full table: [LICENSES.md](LICENSES.md), live data in the About panel.
+Site code: **GPL-3.0**. Original content: **CC BY-SA 4.0**. Bundled texts keep their own licenses — public domain (OPV, KJV, LXX, WLC Hebrew text, Peshitta 1905, Arabic Quran, Progressive Muslims Quran), CC BY 4.0 (SBLGNT, OSHB lemma/morphology), non-commercial-with-attribution (Fooladvand, HOT_ANT). Full table: [LICENSES.md](LICENSES.md), live data in the About panel.
