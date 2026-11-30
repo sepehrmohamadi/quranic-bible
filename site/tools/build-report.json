@@ -63,6 +63,13 @@
    "verses": 7957,
    "searchWords": 16449,
    "searchKB": 653
+  },
+  "ar.svd": {
+   "books": 66,
+   "chapters": 1189,
+   "verses": 31100,
+   "searchWords": 54473,
+   "searchKB": 2511
   }
  },
  "warnings": [
@@ -293,6 +300,9 @@
   "missing verse number sblgnt ACT 15",
   "missing verse number sblgnt ACT 24",
   "missing verse number sblgnt ACT 28",
+  "missing verse number ar.svd MAT 17",
+  "missing verse number ar.svd MRK 4",
+  "missing verse number ar.svd 2CO 8",
   "en.kjv source missing — SKIPPED"
  ]
 }

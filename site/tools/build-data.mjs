@@ -570,6 +570,52 @@ function buildPeshitta() {
   return { id: 'sy.peshitta', books, provenance: provenanceFrom(manifestEntry), manifestEntry };
 }
 
+// ------------------------------------------------------- Van Dyke Arabic (ar.svd)
+// bolls.life bulk SVD.zip → .bible-sources/svd/: per-book dirs use the exact
+// hot_ant module names, so the book→code map is HOT_ANT_MAP inverted. Verse
+// numbering follows the printed SVD edition: Ps 72:20, Ps 150:6, Mt 17:26 and
+// Mark 4:3 are merged into the preceding verse — dense() keeps an empty slot
+// so later verse numbers stay aligned — and 2Corinthians 8:3 is absent from
+// the source; everything else is KJV-equivalent (31,097 verses).
+function buildSvd() {
+  console.log('Building ar.svd from svd');
+  const root = path.join(B, 'svd');
+  if (!fs.existsSync(root)) { warn('ar.svd source missing — SKIPPED'); return null; }
+  const dirByCode = Object.fromEntries(Object.entries(HOT_ANT_MAP).map(([name, code]) => [code, name]));
+  const books = [];
+  for (const code of CODES) {
+    const bookDir = path.join(root, dirByCode[code]);
+    if (!fs.existsSync(bookDir)) fail('svd: missing book dir ' + dirByCode[code]);
+    const chapters = new Map();
+    const nums = fs.readdirSync(bookDir)
+      .filter(f => f.endsWith('.json')).map(f => parseInt(f, 10)).sort((a, b) => a - b);
+    for (const c of nums) {
+      const vMap = new Map();
+      for (const v of readJSON(path.join(bookDir, c + '.json'))) {
+        if (vMap.has(v.verse)) fail('svd: duplicate verse ' + code + ' ' + c + ':' + v.verse);
+        vMap.set(v.verse, (v.text || '').replace(/ {2,}/g, ' ').trim());
+      }
+      chapters.set(c, dense(vMap, 'ar.svd ' + code + ' ' + c));
+    }
+    books.push({ code, name: { fa: CODE_INFO[code].fa, en: CODE_INFO[code].en }, chapters });
+  }
+  const manifestEntry = {
+    id: 'ar.svd', kind: 'bible', language: 'ar', direction: 'rtl',
+    name: { fa: 'کتاب مقدس عربی (فن‌دایک)', en: 'Van Dyke Arabic Bible (Smith & Van Dyke)' },
+    description: {
+      fa: 'ترجمهٔ عربی کتاب مقدس از اسمیت و فن‌دایک (۱۸۶۵) — ترجمهٔ کلاسیک عربیِ پروتستانتی، در مالکیت عمومی؛ متن کامل با اِعراب از bolls.life (بستهٔ SVD.zip). شماره‌گذاری آیه‌ها هم‌ارز کینگ جیمز است، جز چهار ادغامِ متن چاپی فن‌دایک (مزامیر ۷۲:۲۰ و ۱۵۰:۶ و متی ۱۷:۲۶ و مرقس ۴:۳ در آیهٔ پیشین ادغام شده‌اند و جای‌شان خالی می‌ماند) و دوم قرنتیان ۸:۳ که در متن منبع موجود نیست.',
+      en: 'The Smith & Van Dyke Arabic Bible (1865) — the classic Protestant Arabic translation, in the public domain; full text with tashkeel from bolls.life (bulk SVD.zip). Versification matches KJV except four SVD-edition merges (Ps 72:20, Ps 150:6, Mt 17:26 and Mark 4:3 are folded into the preceding verse — their slots stay empty) and 2 Corinthians 8:3, which is absent from the source text.',
+    },
+    license: {
+      type: 'public-domain',
+      attribution: 'Smith & Van Dyke Arabic Bible (1865) — commonly known as the Van Dyke translation',
+      source: 'https://bolls.life/static/translations/SVD.zip (bolls.life SVD)',
+      note: 'Public domain. 31,097 verses: Ps 72:20, Ps 150:6, Mt 17:26 and Mark 4:3 are SVD-edition merges into the preceding verse (empty slots kept for alignment); 2 Corinthians 8:3 is genuinely absent from the source.',
+    },
+  };
+  return { id: 'ar.svd', books, provenance: provenanceFrom(manifestEntry), manifestEntry };
+}
+
 // ---------------------------------------------------------------- Quran
 function quranVerseMap(file) {
   const j = readJSON(file);
@@ -729,6 +775,7 @@ const lxx = buildUSFMTranslation({
 const sblgnt = buildSblgnt();
 const wlc = buildWlcOsis();
 const peshitta = buildPeshitta();
+const svd = buildSvd();
 const kjv = buildUSFMTranslation({
   id: 'en.kjv', dir: path.join(B, 'archives/eng-kjv-usfm'), fileRe: /^(?:eng-kjv_)?([A-Z0-9]{3})\.usfm$/,
   languages: { faFromH: false, enFromH: true },
@@ -745,7 +792,7 @@ const kjv = buildUSFMTranslation({
 });
 
 // --- finalize
-for (const tr of [quranAr, quranFa, quranPm, opv, hotant, lxx, wlc, sblgnt, peshitta, kjv]) {
+for (const tr of [quranAr, quranFa, quranPm, opv, hotant, lxx, wlc, sblgnt, peshitta, svd, kjv]) {
   if (!tr) continue;
   manifest.translations.push(tr.manifestEntry);
   writeTranslation(tr);
@@ -817,6 +864,17 @@ if (results['sy.peshitta']) {
   const r20 = getCh('sy.peshitta', 'REV', 20);
   assert(r20.length === 15 && r20[8].includes('ܢܘܪܐ'), 'sy.peshitta Rev 20:9 recovered from inline numbering');
 }
+if (results['ar.svd']) {
+  assert(results['ar.svd'].books === 66 && results['ar.svd'].chapters === 1189, 'ar.svd 66 books / 1189 chapters');
+  assert(results['ar.svd'].verses === 31100, 'ar.svd 31,100 slots = 31,097 verses + 3 documented gaps (got ' + results['ar.svd'].verses + ')');
+  const bareAr = s => s.replace(/[\u064B-\u065F\u0670\u0640]/g, '');
+  assert(bareAr(getCh('ar.svd', 'GEN', 1)[0]).startsWith('في البدء خلق الله السماوات'), 'ar.svd Gen 1:1');
+  assert(bareAr(getCh('ar.svd', 'PSA', 23)[0]).startsWith('الرب راعي فلا يعوزني شيء'), 'ar.svd Ps 23:1 (Van Dyke reading)');
+  assert(bareAr(getCh('ar.svd', 'JHN', 1)[0]).startsWith('في البدء كان الكلمة، والكلمة كان عند الله'), 'ar.svd John 1:1');
+  assert(getCh('ar.svd', 'MAT', 17)[25] === '', 'ar.svd Mt 17:26 empty slot (SVD-edition merge)');
+  assert(getCh('ar.svd', 'MRK', 4)[2] === '', 'ar.svd Mark 4:3 empty slot (SVD-edition merge)');
+  assert(getCh('ar.svd', '2CO', 8)[2] === '' && getCh('ar.svd', '2CO', 8).length === 24, 'ar.svd 2Cor 8:3 empty slot (absent from source)');
+}
 for (const q of ['ar.uthmani', 'fa.fooladvand', 'en.quranpm']) {
   if (!results[q]) continue;
   assert(results[q].books === 1 && results[q].chapters === 114, q + ' 1 book / 114 surahs');
@@ -871,6 +929,10 @@ for (const q of ['ar.uthmani', 'fa.fooladvand', 'en.quranpm']) {
     assert(hasRef(searchFind('he.wlc', 'אלהים'), OT_CODES.indexOf('GEN'), 1, 1), 'he.wlc search «אלהים» → GEN 1:1');
   if (results['sy.peshitta'])
     assert(hasRef(searchFind('sy.peshitta', 'ܐܠܗܐ'), NT_CODES.indexOf('JHN'), 1, 1), 'sy.peshitta search «ܐܠܗܐ» → JHN 1:1');
+  if (results['ar.svd']) {
+    assert(hasRef(searchFind('ar.svd', 'الله'), 0, 1, 1), 'ar.svd search «الله» → GEN 1:1');
+    assert(hasRef(searchFind('ar.svd', 'الرب'), OT_CODES.indexOf('PSA'), 23, 1), 'ar.svd search «الرب» → PSA 23:1');
+  }
 }
 
 console.log('\n=== SUMMARY ===');
