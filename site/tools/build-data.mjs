@@ -69,6 +69,65 @@ function fail(msg) { console.error('  FAIL: ' + msg); process.exit(1); }
 
 function readJSON(p) { return JSON.parse(fs.readFileSync(p, 'utf8')); }
 
+// verbatim HOT_ANT module header (mods.d/hot_ant.conf About field) — the
+// license requires it "included in its entirety with any copy distributed"
+const HOTANT_HEADER = [
+  'HOT_ANT v1.0',
+  'Dated: 2008-11-26',
+  'Published by Sepehr Mohamadi — https://sepehrmohamadi.ir/',
+  '',
+  'Aramaic(Syriac) New Testament transliterated accourding to https://sepehrmohamadi.ir/AAT.pdf',
+  '',
+  'Aramaic Text Reference:',
+  'The Syriac New Testament (The Peshitta)',
+  'Unicode Version for E-Sword — Published by Robert Hommel 2006',
+  '',
+  'Hebrew Old Testament transliterated accourding to https://sepehrmohamadi.ir/HAT.pdf',
+  '',
+  'Hebrew Text Reference:',
+  'Biblia Hebraica Stuttgartensia, ed. K. Elliger and W. Rudolph (Stuttgart: Deutsche Bibelgesellschaft, 1967/77).',
+  'Copyright held by the German Bible Society, in cooperation with the United Bible Societies (UBS).',
+  '',
+  'Publication Statement:',
+  'Date 1987-02-07',
+  'Oxford Text Archive, Oxford',
+  'Address: Oxford University Computing Services, 13 Banbury Road, Oxford, OX2 6NN, info@ota.ahds.ac.uk',
+  'IDNO: bibl0525',
+  '',
+  'Availability: Freely available for non-commercial use provided that this header is included in its entirety with any copy distributed. From the printed Code manual deposited with the elecronic text: "The project was made possible ... by the gracious release granted by the Deutsche Bibelstiftung, Stuttgart, publishers of Biblia Hebraica Stuttgartensia."',
+  '',
+  'License: Freely available for non-commercial use provided that this header is included in its entirety with any copy distributed.',
+].join('\n');
+
+// Persian rendering of the same header (fa UI) — en stays verbatim
+const HOTANT_HEADER_FA = [
+  'HOT_ANT نسخهٔ ۱.۰',
+  'تاریخ: 2008-11-26',
+  'منتشرشده به‌دست سپهر محمدی — https://sepehrmohamadi.ir/',
+  '',
+  'عهد جدید آرامی (سریانی) نویسه‌گردانی‌شده بر پایهٔ https://sepehrmohamadi.ir/AAT.pdf',
+  '',
+  'مرجع متن آرامی:',
+  'عهد جدید سریانی (پشیتا)',
+  'نسخهٔ یونیکد برای E-Sword — منتشرشدهٔ رابرت هومل، ۲۰۰۶',
+  '',
+  'عهد عتیق عبری نویسه‌گردانی‌شده بر پایهٔ https://sepehrmohamadi.ir/HAT.pdf',
+  '',
+  'مرجع متن عبری:',
+  'Biblia Hebraica Stuttgartensia، ویراست K. Elliger و W. Rudolph (اشتوتگارت: Deutsche Bibelgesellschaft، ۱۹۶۷/۷۷).',
+  'حق نشر نزد انجمن کتاب مقدس آلمان، با همکاری انجمن‌های کتاب مقدس متحد (UBS) است.',
+  '',
+  'اظهارنامهٔ انتشار:',
+  'تاریخ 1987-02-07',
+  'آرشیو متنی آکسفورد، آکسفورد',
+  'نشانی: Oxford University Computing Services، 13 Banbury Road، آکسفورد، OX2 6NN، info@ota.ahds.ac.uk',
+  'شناسه (IDNO): bibl0525',
+  '',
+  'دسترس‌پذیری: به‌طور آزاد برای استفادهٔ غیرتجاری در دسترس است، به شرط آنکه این سرصفحه با هر نسخهٔ توزیع‌شده به‌طور کامل همراه باشد. از راهنمای چاپیِ Code همراهِ متن الکترونیکیِ سپرده‌شده در آرشیو: «این پروژه ممکن شد ... با اجازهٔ محبت‌آمیزِ Deutsche Bibelstiftung اشتوتگارت، ناشرانِ Biblia Hebraica Stuttgartensia.»',
+  '',
+  'مجوز: به‌طور آزاد برای استفادهٔ غیرتجاری در دسترس است، به شرط آنکه این سرصفحه با هر نسخهٔ توزیع‌شده به‌طور کامل همراه باشد.',
+].join('\n');
+
 // provenance block for index.json, derived from a manifest license entry
 function provenanceFrom(me) {
   return {
@@ -209,28 +268,22 @@ function buildHotAnt() {
       books.push({ code, name: { fa: CODE_INFO[code].fa, en: CODE_INFO[code].en }, chapters });
     }
   }
+  const manifestEntry = {
+    id: 'fa.hotant', kind: 'bible', language: 'fa', direction: 'rtl',
+    name: { fa: 'نویسه‌گردانی عبری و آرامی', en: 'HOT_ANT — Persian transliteration (Hebrew OT / Aramaic NT)' },
+    // en: verbatim module header (license requires it "in its entirety"); fa: its translation
+    description: { fa: HOTANT_HEADER_FA, en: HOTANT_HEADER },
+    license: {
+      type: 'copyrighted-noncommercial',
+      attribution: 'Published by Sepehr Mohamadi — https://sepehrmohamadi.ir/',
+      source: 'FarsiBiblePack V2 — HOT_ANT SWORD module (zText)',
+      note: 'Freely available for non-commercial use provided that this header is included in its entirety with any copy distributed.',
+    },
+  };
   return {
     id: 'fa.hotant', books,
-    provenance: {
-      source: 'FarsiBiblePack V2 — HOT_ANT SWORD module (zText)',
-      fetched: '2026-11-06',
-      license: 'Freely available for non-copyrighted use provided the module header is included in its entirety',
-      note: 'Persian-letter transliteration of the BHS Hebrew OT and the Peshitta Aramaic NT — Sepehr Mohamadi, 2008',
-    },
-    manifestEntry: {
-      id: 'fa.hotant', kind: 'bible', language: 'fa', direction: 'rtl',
-      name: { fa: 'حرف‌نویس عبری و آرامی', en: 'HOT_ANT — Persian transliteration (Hebrew OT / Aramaic NT)' },
-      description: {
-        fa: 'حرف‌نویسِ حرف‌به‌حرف عهد عتیق عبری (بر پایهٔ متن BHS) و عهد جدید آرامی (پشیتا) با حروف فارسی، اثر سپهر محمدی (۲۰۰۸). استفادهٔ غیرتجاری آزاد است به شرط درج کامل سرصفحهٔ ماژول؛ متن کامل سرصفحه در بخش درباره و manifest.json حفظ شده است.',
-        en: 'Persian-letter, letter-by-letter transliteration of the Hebrew OT (BHS-based) and the Aramaic NT (Peshitta) by Sepehr Mohamadi (2008). Freely available for non-commercial use provided the module header is included in its entirety; the full header text is preserved in the About panel and manifest.json.',
-      },
-      license: {
-        type: 'copyrighted-noncommercial',
-        attribution: 'HOT_ANT — Sepehr Mohamadi, 2008',
-        source: 'FarsiBiblePack V2 — HOT_ANT SWORD module (zText)',
-        note: 'Freely available for non-copyrighted use provided the module header is included in its entirety. Persian-letter transliteration of the BHS Hebrew OT and the Peshitta Aramaic NT.',
-      },
-    },
+    provenance: provenanceFrom(manifestEntry),
+    manifestEntry,
   };
 }
 
@@ -422,7 +475,7 @@ const opv = buildUSFMTranslation({
   languages: { faFromH: true, enFromH: false },
   manifestEntry: {
     id: 'fa.opv', kind: 'bible', language: 'fa', direction: 'rtl',
-    name: { fa: 'ترجمهٔ قدیم', en: 'Old Persian Version (POV)' },
+    name: { fa: 'ترجمهٔ فارسی قدیم', en: 'Old Persian Version (POV)' },
     description: {
       fa: 'ترجمهٔ قدیم فارسی (سنت هنری مارتین، بازنگری ۱۸۹۶) — یکی از نخستین ترجمه‌های کامل کتاب مقدس به زبان فارسی، در مالکیت عمومی. متن USFM از eBible.org (pesOPV).',
       en: 'The Old Persian Version (Henry Martyn tradition, 1896 revision) — one of the earliest complete Persian Bible translations, in the public domain. USFM text from eBible.org (pesOPV).',
@@ -437,9 +490,9 @@ const lxx = buildUSFMTranslation({
   languages: { faFromH: false, enFromH: false },
   manifestEntry: {
     id: 'gr.lxx', kind: 'bible', language: 'gr', direction: 'ltr',
-    name: { fa: 'ترجمهٔ سبعین (یونانی)', en: 'Septuagint (Rahlfs LXX)' },
+    name: { fa: 'هفتادگانی یا سبعینه', en: 'Septuagint (Rahlfs LXX)' },
     description: {
-      fa: 'ترجمهٔ سبعین (نسخهٔ رالفس) — یونانیِ عهد عتیق با ۵۲ کتاب شامل آپوکریفای یونانی؛ در مالکیت عمومی. متن USFM از eBible.org (grclxx).',
+      fa: 'هفتادگانی یا سبعینه (نسخهٔ رالفس) — یونانیِ عهد عتیق با ۵۲ کتاب شامل آپوکریفای یونانی؛ در مالکیت عمومی. متن USFM از eBible.org (grclxx).',
       en: 'The Septuagint (Rahlfs edition) — the Greek Old Testament in 52 books including the Greek deuterocanon; public domain. USFM text from eBible.org (grclxx).',
     },
     license: { type: 'public-domain', attribution: '', source: 'eBible.org grclxx (Rahlfs Septuagint)', note: '' },

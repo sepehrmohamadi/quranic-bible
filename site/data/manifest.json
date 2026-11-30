@@ -70,7 +70,7 @@
    "language": "fa",
    "direction": "rtl",
    "name": {
-    "fa": "ترجمهٔ قدیم",
+    "fa": "ترجمهٔ فارسی قدیم",
     "en": "Old Persian Version (POV)"
    },
    "description": {
@@ -90,18 +90,18 @@
    "language": "fa",
    "direction": "rtl",
    "name": {
-    "fa": "حرف‌نویس عبری و آرامی",
+    "fa": "نویسه‌گردانی عبری و آرامی",
     "en": "HOT_ANT — Persian transliteration (Hebrew OT / Aramaic NT)"
    },
    "description": {
-    "fa": "حرف‌نویسِ حرف‌به‌حرف عهد عتیق عبری (بر پایهٔ متن BHS) و عهد جدید آرامی (پشیتا) با حروف فارسی، اثر سپهر محمدی (۲۰۰۸). استفادهٔ غیرتجاری آزاد است به شرط درج کامل سرصفحهٔ ماژول؛ متن کامل سرصفحه در بخش درباره و manifest.json حفظ شده است.",
-    "en": "Persian-letter, letter-by-letter transliteration of the Hebrew OT (BHS-based) and the Aramaic NT (Peshitta) by Sepehr Mohamadi (2008). Freely available for non-commercial use provided the module header is included in its entirety; the full header text is preserved in the About panel and manifest.json."
+    "fa": "HOT_ANT نسخهٔ ۱.۰\nتاریخ: 2008-11-26\nمنتشرشده به‌دست سپهر محمدی — https://sepehrmohamadi.ir/\n\nعهد جدید آرامی (سریانی) نویسه‌گردانی‌شده بر پایهٔ https://sepehrmohamadi.ir/AAT.pdf\n\nمرجع متن آرامی:\nعهد جدید سریانی (پشیتا)\nنسخهٔ یونیکد برای E-Sword — منتشرشدهٔ رابرت هومل، ۲۰۰۶\n\nعهد عتیق عبری نویسه‌گردانی‌شده بر پایهٔ https://sepehrmohamadi.ir/HAT.pdf\n\nمرجع متن عبری:\nBiblia Hebraica Stuttgartensia، ویراست K. Elliger و W. Rudolph (اشتوتگارت: Deutsche Bibelgesellschaft، ۱۹۶۷/۷۷).\nحق نشر نزد انجمن کتاب مقدس آلمان، با همکاری انجمن‌های کتاب مقدس متحد (UBS) است.\n\nاظهارنامهٔ انتشار:\nتاریخ 1987-02-07\nآرشیو متنی آکسفورد، آکسفورد\nنشانی: Oxford University Computing Services، 13 Banbury Road، آکسفورد، OX2 6NN، info@ota.ahds.ac.uk\nشناسه (IDNO): bibl0525\n\nدسترس‌پذیری: به‌طور آزاد برای استفادهٔ غیرتجاری در دسترس است، به شرط آنکه این سرصفحه با هر نسخهٔ توزیع‌شده به‌طور کامل همراه باشد. از راهنمای چاپیِ Code همراهِ متن الکترونیکیِ سپرده‌شده در آرشیو: «این پروژه ممکن شد ... با اجازهٔ محبت‌آمیزِ Deutsche Bibelstiftung اشتوتگارت، ناشرانِ Biblia Hebraica Stuttgartensia.»\n\nمجوز: به‌طور آزاد برای استفادهٔ غیرتجاری در دسترس است، به شرط آنکه این سرصفحه با هر نسخهٔ توزیع‌شده به‌طور کامل همراه باشد.",
+    "en": "HOT_ANT v1.0\nDated: 2008-11-26\nPublished by Sepehr Mohamadi — https://sepehrmohamadi.ir/\n\nAramaic(Syriac) New Testament transliterated accourding to https://sepehrmohamadi.ir/AAT.pdf\n\nAramaic Text Reference:\nThe Syriac New Testament (The Peshitta)\nUnicode Version for E-Sword — Published by Robert Hommel 2006\n\nHebrew Old Testament transliterated accourding to https://sepehrmohamadi.ir/HAT.pdf\n\nHebrew Text Reference:\nBiblia Hebraica Stuttgartensia, ed. K. Elliger and W. Rudolph (Stuttgart: Deutsche Bibelgesellschaft, 1967/77).\nCopyright held by the German Bible Society, in cooperation with the United Bible Societies (UBS).\n\nPublication Statement:\nDate 1987-02-07\nOxford Text Archive, Oxford\nAddress: Oxford University Computing Services, 13 Banbury Road, Oxford, OX2 6NN, info@ota.ahds.ac.uk\nIDNO: bibl0525\n\nAvailability: Freely available for non-commercial use provided that this header is included in its entirety with any copy distributed. From the printed Code manual deposited with the elecronic text: \"The project was made possible ... by the gracious release granted by the Deutsche Bibelstiftung, Stuttgart, publishers of Biblia Hebraica Stuttgartensia.\"\n\nLicense: Freely available for non-commercial use provided that this header is included in its entirety with any copy distributed."
    },
    "license": {
     "type": "copyrighted-noncommercial",
-    "attribution": "HOT_ANT — Sepehr Mohamadi, 2008",
+    "attribution": "Published by Sepehr Mohamadi — https://sepehrmohamadi.ir/",
     "source": "FarsiBiblePack V2 — HOT_ANT SWORD module (zText)",
-    "note": "Freely available for non-copyrighted use provided the module header is included in its entirety. Persian-letter transliteration of the BHS Hebrew OT and the Peshitta Aramaic NT."
+    "note": "Freely available for non-commercial use provided that this header is included in its entirety with any copy distributed."
    }
   },
   {
@@ -110,11 +110,11 @@
    "language": "gr",
    "direction": "ltr",
    "name": {
-    "fa": "ترجمهٔ سبعین (یونانی)",
+    "fa": "هفتادگانی یا سبعینه",
     "en": "Septuagint (Rahlfs LXX)"
    },
    "description": {
-    "fa": "ترجمهٔ سبعین (نسخهٔ رالفس) — یونانیِ عهد عتیق با ۵۲ کتاب شامل آپوکریفای یونانی؛ در مالکیت عمومی. متن USFM از eBible.org (grclxx).",
+    "fa": "هفتادگانی یا سبعینه (نسخهٔ رالفس) — یونانیِ عهد عتیق با ۵۲ کتاب شامل آپوکریفای یونانی؛ در مالکیت عمومی. متن USFM از eBible.org (grclxx).",
     "en": "The Septuagint (Rahlfs edition) — the Greek Old Testament in 52 books including the Greek deuterocanon; public domain. USFM text from eBible.org (grclxx)."
    },
    "license": {

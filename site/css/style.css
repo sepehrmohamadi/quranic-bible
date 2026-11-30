@@ -333,6 +333,7 @@ html, body {
 }
 .about-body h3 { color: var(--text); font-size: 0.9rem; margin: 1.1rem 0 0.3rem; }
 .about-body a { color: var(--accent); text-decoration: none; word-break: break-all; }
+.about-body a:hover { text-decoration: underline; }
 
 .tr-block {
   border-inline-start: 2px solid var(--border);
@@ -340,7 +341,7 @@ html, body {
   margin: 1rem 0;
 }
 .tr-block h3 { margin-top: 0; }
-.tr-desc { margin: 0.15rem 0 0.45rem; color: var(--text-dim); }
+.tr-desc { margin: 0.15rem 0 0.45rem; color: var(--text-dim); white-space: pre-line; }
 .tr-meta { margin: 0; font-size: 0.76rem; color: var(--text-faint); }
 .tr-label { color: var(--text-faint); font-weight: 700; }
 

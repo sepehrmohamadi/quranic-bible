@@ -413,22 +413,30 @@ function closePicker() {
 }
 
 // ------------------------------------------------------------------- about
+// escape HTML, then turn bare http(s) URLs (e.g. the HOT_ANT header's site and
+// AAT/HAT PDF links) into clickable anchors
+function linkifyText(text) {
+  const escaped = String(text)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+  return escaped.replace(/https?:\/\/[^\s"'<>]+/g,
+    u => '<a href="' + u + '" target="_blank" rel="noopener noreferrer">' + u + '</a>');
+}
 function openAbout() {
   const body = el('about-body');
   const L = QB_STATE.uiLang;
   const sections = manifest.translations.map(tr => {
     const lic = tr.license || {};
     const desc = tr.description ? (tr.description[L] || tr.description.en || '') : '';
-    const src = lic.source
-      ? (/^https?:\/\//.test(lic.source)
-        ? '<a href="' + lic.source + '">' + lic.source + '</a>'
-        : lic.source)
-      : '';
+    const src = lic.source ? linkifyText(lic.source) : '';
     return '<div class="tr-block">' +
       '<h3>' + (tr.name[L] || tr.name.en) + '</h3>' +
-      (desc ? '<p class="tr-desc">' + desc + '</p>' : '') +
+      (desc ? '<p class="tr-desc">' + linkifyText(desc) + '</p>' : '') +
       '<p class="tr-meta"><span class="tr-label">' + t('license') + ':</span> ' + (lic.type || '') +
-      (lic.attribution ? ' · <span class="tr-label">' + t('attribution') + ':</span> ' + lic.attribution : '') +
+      (lic.attribution ? ' · <span class="tr-label">' + t('attribution') + ':</span> ' + linkifyText(lic.attribution) : '') +
       (src ? ' · <span class="tr-label">' + t('source') + ':</span> ' + src : '') +
       '</p></div>';
   }).join('');

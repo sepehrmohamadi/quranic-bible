@@ -531,8 +531,9 @@
  ],
  "provenance": {
   "source": "FarsiBiblePack V2 — HOT_ANT SWORD module (zText)",
-  "fetched": "2026-11-06",
-  "license": "Freely available for non-copyrighted use provided the module header is included in its entirety",
-  "note": "Persian-letter transliteration of the BHS Hebrew OT and the Peshitta Aramaic NT — Sepehr Mohamadi, 2008"
+  "fetched": "2026-11-30",
+  "license": "copyrighted-noncommercial",
+  "attribution": "Published by Sepehr Mohamadi — https://sepehrmohamadi.ir/",
+  "note": "Freely available for non-commercial use provided that this header is included in its entirety with any copy distributed."
  }
 }
