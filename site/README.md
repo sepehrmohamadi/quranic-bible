@@ -15,6 +15,11 @@ A dependency-free static reader for the **Quran and the Bible** — Persian UI b
 - **Persian UI default** («فا/EN» toggle), RTL/LTR aware per translation
 - 7 translations: 3 Quran entries (Uthmani Arabic, Fooladvand fa, Progressive Muslims en) + 4 Bibles (Old Persian Version, HOT_ANT transliteration, Rahlfs LXX, SBLGNT Greek) — **KJV** included when built (see below)
 - Book drawer, chapter picker, About panel with live license data
+- **Full-text search** within the active translation (🔍 button or `/`): build-time
+  inverted index per translation (`data/translations/<id>/search.json`, lazy-loaded),
+  multi-word AND queries, exact words with prefix fallback (3+ letters or trailing
+  `*`), diacritic/letter folding for Persian, Arabic, Greek and English — results
+  deep-link to the verse with a highlighted snippet
 - Dark/light theme, everything persisted in `localStorage`
 
 ## Run locally
@@ -52,6 +57,7 @@ css/style.css                       RTL-first dark theme
 js/i18n.js  js/app.js               UI strings + reader logic (vanilla)
 data/manifest.json                  translation registry (id, name, direction, license)
 data/translations/<id>/index.json   books, chapter names, provenance (source/date/license)
+data/translations/<id>/search.json  build-time inverted index for full-text search (lazy-loaded)
 data/translations/<id>/<BOOK>/<c>.json   {"v": ["verse 1", "verse 2", …]}
 tools/build-data.mjs                source → JSON converter (Node, dependency-free)
 tools/fetch-kjv.ps1                 optional KJV USFM downloader

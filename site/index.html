@@ -12,6 +12,7 @@
     <button id="btn-menu" class="icon-btn" aria-label="books">☰</button>
     <a id="app-title" class="title" href="./">قرآن و کتاب مقدس</a>
     <div class="controls">
+      <button id="btn-search" class="icon-btn" aria-label="search">🔍</button>
       <select id="translation-select" aria-label="translation"></select>
       <button id="btn-lang" class="icon-btn lang-btn" title="Language">EN</button>
       <button id="btn-theme" class="icon-btn" aria-label="theme">☀</button>
@@ -66,6 +67,20 @@
       <button id="btn-about-close" class="icon-btn">✕</button>
     </div>
     <div id="about-body" class="about-body"></div>
+  </div>
+
+  <!-- search -->
+  <div id="search-overlay" class="overlay hidden"></div>
+  <div id="search" class="modal search hidden">
+    <div class="drawer-head">
+      <span id="search-title">جستجو</span>
+      <button id="btn-search-close" class="icon-btn">✕</button>
+    </div>
+    <div class="search-input-row">
+      <input id="search-input" type="search" autocomplete="off" spellcheck="false" placeholder="">
+    </div>
+    <div id="search-status" class="search-status"></div>
+    <div id="search-results" class="search-results"></div>
   </div>
 
   <script src="js/i18n.js"></script>

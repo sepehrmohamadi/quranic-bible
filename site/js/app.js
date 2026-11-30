@@ -12,6 +12,8 @@ let BASE = '/';           // site root, derived from index.html location
 let manifest = null;      // data/manifest.json
 let indexCache = {};      // translation id → index.json
 let chapterCache = {};    // translation id → { book → { chapter → verses } }
+let searchCache = {};     // translation id → search.json (inverted index)
+let searchDebounce = null;
 
 const state = { translation: null, book: null, chapter: 1, verses: [] };
 
@@ -441,6 +443,7 @@ function openAbout() {
       '</p></div>';
   }).join('');
   body.innerHTML =
+    t('aboutContact') +
     '<p>' + t('siteLicense') + '</p>' +
     '<h3>' + t('selectTranslation') + '</h3>' +
     sections;
@@ -450,6 +453,211 @@ function openAbout() {
 function closeAbout() {
   el('about').classList.add('hidden');
   el('about-overlay').classList.add('hidden');
+}
+
+// ------------------------------------------------------------------ search
+// Full-text search over the active translation. The inverted index
+// (data/translations/<id>/search.json, built by tools/build-data.mjs) is
+// fetched lazily on first use and kept in memory. Query semantics: every word
+// must match (AND); exact word matches are preferred, then a prefix fallback
+// for words of 3+ letters (or a trailing '*', which forces prefix at 2+).
+const SEARCH_MAX_ROWS = 60;
+
+let searchSeq = 0;   // bumped on every render/close to discard stale async fills
+
+function decodePostings(enc) {
+  const out = [enc[0]];
+  for (let i = 1; i < enc.length; i++) out.push(out[i - 1] + enc[i]);
+  return out;
+}
+
+// identical text folding to tools/build-data.mjs (normalizeSearchText) — keep in sync
+function normalizeSearchText(text) {
+  return String(text)
+    .toLowerCase()
+    .replace(/[\u0640\u064B-\u065F\u0670\u0610-\u061A\u06D6-\u06ED\u08D3-\u08FF\u200B-\u200F\u202A-\u202E]/g, '')
+    .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627') // آ أ إ ٱ → ا
+    .replace(/[\u064A\u0649]/g, '\u06CC')             // ي ى → ی
+    .replace(/\u0643/g, '\u06A9')                     // ك → ک
+    .replace(/\u0629/g, '\u0647')                     // ة → ه
+    .normalize('NFD').replace(/[\u0300-\u036F]/g, '') // Greek diacritics
+    .replace(/ς/g, 'σ')
+    .normalize('NFC');
+}
+function searchTokens(text) {
+  return normalizeSearchText(text).match(/[\p{L}]+/gu) || [];
+}
+
+// postings per query token: exact first; prefix union for 3+ letters (or when
+// the token ends with '*'). Returns { lists, modes } — modes[i] is true when
+// token i matched by prefix (used for snippet highlighting).
+function searchWordLists(words, toks) {
+  const keys = Object.keys(words);
+  const lists = [], modes = [];
+  for (let tok of toks) {
+    const forced = tok.endsWith('*');
+    if (forced) tok = tok.slice(0, -1);
+    if (!forced && words[tok]) { lists.push(decodePostings(words[tok])); modes.push(false); continue; }
+    if (tok.length < (forced ? 2 : 3)) {
+      lists.push(words[tok] ? decodePostings(words[tok]) : null);
+      modes.push(false);
+      continue;
+    }
+    const acc = [];
+    for (const w of keys) if (w.startsWith(tok)) acc.push(...decodePostings(words[w]));
+    acc.sort((a, b) => a - b);
+    lists.push(acc.length ? acc : null);
+    modes.push(true);
+  }
+  return { lists, modes };
+}
+
+// intersect the per-token postings → ascending vid list (canonical order);
+// null result means "no query terms", [] means "no matches"
+function runSearchQuery(index, query) {
+  const toks = [...new Set(searchTokens(query))].slice(0, 6);
+  if (!toks.length) return null;
+  const { lists, modes } = searchWordLists(index.words, toks);
+  if (!lists.every(Boolean)) return { toks, modes, vids: [] };
+  const byLen = lists.map((l, i) => i).sort((a, b) => lists[a].length - lists[b].length);
+  const sets = byLen.slice(1).map(i => new Set(lists[i]));
+  const vids = lists[byLen[0]].filter(v => sets.every(s => s.has(v)));
+  return { toks, modes, vids };
+}
+
+function searchScopeLabel() {
+  const tr = manifest.translations.find(x => x.id === state.translation);
+  return t('searchIn') + ' «' + (tr.name[QB_STATE.uiLang] || tr.name.en) + '»';
+}
+
+function searchRefLabel(bi, c) {
+  const book = indexCache[state.translation].books[bi];
+  let nm;
+  if (book.chapterNames) {
+    const cn = book.chapterNames[c - 1];
+    nm = QB_STATE.uiLang === 'fa' ? cn.ar : (cn.en || cn.enT);
+  } else nm = bookName(book, QB_STATE.uiLang);
+  return nm + ' ' + num(c);
+}
+
+// wrap matched word runs of the original verse text in <mark> (DOM-built);
+// a run matches when it equals a query token or extends a prefix-mode token
+function appendSnippetMarks(frag, text, toks, modes) {
+  const re = /[\p{L}]+/gu;
+  let last = 0, m;
+  while ((m = re.exec(text))) {
+    const nt = normalizeSearchText(m[0]);
+    const hit = toks.some((tok, i) =>
+      nt === tok || (modes[i] && tok.length >= 2 && nt.startsWith(tok)));
+    if (!hit) continue;
+    if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+    const mk = document.createElement('mark');
+    mk.textContent = m[0];
+    frag.appendChild(mk);
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+}
+
+function renderSearchResults(res, index) {
+  const seq = ++searchSeq;
+  const box = el('search-results');
+  const status = el('search-status');
+  box.innerHTML = '';
+  const n = res.vids.length;
+  if (!n) { status.textContent = t('noResults'); return; }
+  status.textContent = num(n) + ' ' + (n === 1 ? t('result') : t('results')) +
+    (n > SEARCH_MAX_ROWS
+      ? ' · ' + t('showing') + ' ' + num(SEARCH_MAX_ROWS) + ' ' + t('of')
+      : '');
+  const rows = [];
+  for (const vid of res.vids.slice(0, SEARCH_MAX_ROWS)) {
+    const bi = index.refs[vid * 3], c = index.refs[vid * 3 + 1], v = index.refs[vid * 3 + 2];
+    const book = indexCache[state.translation].books[bi];
+    const b = document.createElement('button');
+    b.className = 'result';
+    const ref = document.createElement('span');
+    ref.className = 'result-ref';
+    ref.textContent = searchRefLabel(bi, c) + ':' + num(v);
+    const sn = document.createElement('span');
+    sn.className = 'result-snippet';
+    sn.textContent = '…';
+    b.append(ref, sn);
+    b.addEventListener('click', () => {
+      closeSearch();
+      navigate({ translation: state.translation, book: book.id, chapter: c, verses: [v] }, 'push');
+    });
+    box.appendChild(b);
+    rows.push({ bookId: book.id, c, v, sn });
+  }
+  // fill snippets progressively; chapter files come from loadChapter's cache
+  (async () => {
+    for (const r of rows) {
+      if (seq !== searchSeq) return;          // newer query or modal closed
+      let data;
+      try { data = await loadChapter(state.translation, r.bookId, r.c); }
+      catch (e) { continue; }
+      if (seq !== searchSeq) return;
+      const text = data.v[r.v - 1];
+      if (!text) continue;
+      const frag = document.createDocumentFragment();
+      appendSnippetMarks(frag, text, res.toks, res.modes);
+      r.sn.innerHTML = '';
+      r.sn.appendChild(frag);
+      await new Promise(res2 => setTimeout(res2, 0));  // yield between chapters
+    }
+  })();
+}
+
+async function runSearch() {
+  const status = el('search-status');
+  const q = el('search-input').value.trim();
+  if (!q) {
+    searchSeq++;
+    el('search-results').innerHTML = '';
+    status.textContent = searchScopeLabel() + ' — ' + t('searchHint');
+    return;
+  }
+  status.textContent = t('loadingIndex');
+  let index;
+  try { index = await fetchSearchIndex(state.translation); }
+  catch (e) { status.textContent = t('notFound'); return; }
+  const res = runSearchQuery(index, q);
+  if (!res) {
+    searchSeq++;
+    el('search-results').innerHTML = '';
+    status.textContent = searchScopeLabel() + ' — ' + t('searchHint');
+    return;
+  }
+  renderSearchResults(res, index);
+}
+
+async function fetchSearchIndex(trId) {
+  if (!searchCache[trId]) {
+    searchCache[trId] = fetchJSON(BASE + 'data/translations/' + trId + '/search.json');
+  }
+  return searchCache[trId];
+}
+
+function openSearch() {
+  const input = el('search-input');
+  const tr = manifest.translations.find(x => x.id === state.translation);
+  el('search-title').textContent = t('search');
+  input.placeholder = t('searchPlaceholder');
+  input.dir = tr.direction;                 // type in the translation's script
+  el('search-results').dir = tr.direction;
+  el('search-status').textContent = searchScopeLabel() + ' — ' + t('searchHint');
+  el('search').classList.remove('hidden');
+  el('search-overlay').classList.remove('hidden');
+  input.focus();
+  input.select();
+  if (input.value.trim()) runSearch();      // reopened under a new translation
+}
+
+function closeSearch() {
+  searchSeq++;                              // cancel pending snippet fills
+  el('search').classList.add('hidden');
+  el('search-overlay').classList.add('hidden');
 }
 
 // -------------------------------------------------------------- UI chrome
@@ -463,6 +671,8 @@ function applyChrome() {
   el('btn-theme').textContent = QB_STATE.theme === 'dark' ? '☀' : '☾';
   el('btn-about').title = t('about');
   el('about-title').textContent = t('about');
+  el('search-title').textContent = t('search');
+  el('search-input').placeholder = t('searchPlaceholder');
   el('drawer-title').textContent = QB_STATE.uiLang === 'fa' ? 'کتاب‌ها' : 'Books';
   el('picker-title').textContent = t('chapters');
   el('btn-copy-link').textContent = t('link');
@@ -580,6 +790,31 @@ async function init() {
   el('btn-about').addEventListener('click', openAbout);
   el('btn-about-close').addEventListener('click', closeAbout);
   el('about-overlay').addEventListener('click', closeAbout);
+  el('btn-search').addEventListener('click', openSearch);
+  el('btn-search-close').addEventListener('click', closeSearch);
+  el('search-overlay').addEventListener('click', closeSearch);
+  el('search-input').addEventListener('input', () => {
+    clearTimeout(searchDebounce);
+    searchDebounce = setTimeout(runSearch, 200);
+  });
+
+  // Esc closes search; '/' opens it when nothing else has the focus
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !el('search').classList.contains('hidden')) {
+      closeSearch();
+      return;
+    }
+    if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey &&
+        el('search').classList.contains('hidden') &&
+        el('picker').classList.contains('hidden') &&
+        el('about').classList.contains('hidden')) {
+      const tag = e.target && e.target.tagName;
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+        e.preventDefault();
+        openSearch();
+      }
+    }
+  });
 
   window.addEventListener('popstate', () => {
     const r = parseRoute(location.pathname);

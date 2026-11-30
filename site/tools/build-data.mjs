@@ -164,12 +164,70 @@ function writeTranslation(tr) {
   }
   const index = { books: booksOut, provenance: tr.provenance };
   fs.writeFileSync(path.join(dir, 'index.json'), JSON.stringify(index, null, 1), 'utf8');
+  const sidx = buildSearchIndex(tr);
+  fs.writeFileSync(path.join(dir, 'search.json'), JSON.stringify(sidx), 'utf8');
   results[tr.id] = {
     books: booksOut.length,
     chapters: booksOut.reduce((s, b) => s + b.chapters, 0),
     verses: tr.books.reduce((s, b) => s + [...b.chapters.values()].reduce((x, a) => x + a.length, 0), 0),
+    searchWords: Object.keys(sidx.words).length,
+    searchKB: Math.round(fs.statSync(path.join(dir, 'search.json')).size / 1024),
   };
   console.log(`  ${tr.id}: ${results[tr.id].books} books, ${results[tr.id].chapters} chapters, ${results[tr.id].verses} verses`);
+}
+
+// -------------------------------------------------------------- search index
+// Text folding for the full-text search index. The identical functions live in
+// site/js/app.js (query side) — keep the two copies in sync.
+//  - Arabic-script: strips tatweel, harakat, Quranic annotation marks, bidi/
+//    zero-width controls; folds alef/yeh/kaf/teh-marbuta so a Persian keyboard
+//    finds Arabic text (and vice versa)
+//  - Greek: NFD + strip combining marks, final sigma → sigma, lowercase
+//  - ZWNJ becomes a word separator (می‌شود → "می" + "شود")
+function normalizeSearchText(text) {
+  return String(text)
+    .toLowerCase()
+    .replace(/[\u0640\u064B-\u065F\u0670\u0610-\u061A\u06D6-\u06ED\u08D3-\u08FF\u200B-\u200F\u202A-\u202E]/g, '')
+    .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627') // آ أ إ ٱ → ا
+    .replace(/[\u064A\u0649]/g, '\u06CC')             // ي ى → ی
+    .replace(/\u0643/g, '\u06A9')                     // ك → ک
+    .replace(/\u0629/g, '\u0647')                     // ة → ه
+    .normalize('NFD').replace(/[\u0300-\u036F]/g, '') // Greek diacritics
+    .replace(/ς/g, 'σ')
+    .normalize('NFC');
+}
+function tokenizeSearchText(text) {
+  return normalizeSearchText(text).match(/[\p{L}]+/gu) || [];
+}
+
+// build the per-translation inverted index written to <id>/search.json:
+//   { lang, verses, refs: [bookIdx, chapter, verse, …] (flat, per non-empty verse,
+//    vid = row), words: { token: [firstVid, delta, …] } }
+function buildSearchIndex(tr) {
+  const refs = [];                 // flat [bi, c, v] triplets → vid = index/3
+  const words = new Map();         // token → Set(vid)
+  tr.books.forEach((book, bi) => {
+    for (const [c, verses] of book.chapters) {
+      verses.forEach((text, i) => {
+        if (!text) return;
+        const vid = refs.length / 3;
+        refs.push(bi, c, i + 1);
+        for (const tok of new Set(tokenizeSearchText(text))) {
+          let set = words.get(tok);
+          if (!set) words.set(tok, set = new Set());
+          set.add(vid);
+        }
+      });
+    }
+  });
+  const wordsOut = {};
+  for (const tok of [...words.keys()].sort()) {
+    const vids = [...words.get(tok)].sort((a, b) => a - b);
+    const enc = [vids[0]];                         // delta-encode ascending vids
+    for (let i = 1; i < vids.length; i++) enc.push(vids[i] - vids[i - 1]);
+    wordsOut[tok] = enc;
+  }
+  return { lang: tr.manifestEntry.language, verses: refs.length / 3, refs, words: wordsOut };
 }
 
 // ---------------------------------------------------------------- USFM parsing
@@ -576,6 +634,50 @@ for (const q of ['ar.uthmani', 'fa.fooladvand', 'en.quranpm']) {
   assert(results[q].verses === 6236, q + ' 6,236 ayat (got ' + results[q].verses + ')');
   const f1 = getCh(q, 'QUR', 1);
   assert(f1.length === 7 && f1[0].length > 5, q + ' Fatiha 7 ayat');
+}
+
+// search index spot checks — query side mirrors app.js (exact terms, then
+// prefix fallback for tokens of 3+ letters)
+{
+  const searchFind = (trId, query) => {
+    const s = JSON.parse(fs.readFileSync(path.join(OUT, 'translations', trId, 'search.json'), 'utf8'));
+    const decode = enc => { const out = [enc[0]]; for (let i = 1; i < enc.length; i++) out.push(out[i - 1] + enc[i]); return out; };
+    const toks = [...new Set(tokenizeSearchText(query))];
+    if (!toks.length) return { s, vids: [] };
+    let lists = toks.map(t => (s.words[t] ? decode(s.words[t]) : null));
+    if (!lists.every(Boolean)) {
+      const keys = Object.keys(s.words);
+      lists = toks.map(t => {
+        if (s.words[t]) return decode(s.words[t]);
+        if (t.length < 3) return null;
+        const acc = [];
+        for (const w of keys) if (w.startsWith(t)) acc.push(...decode(s.words[w]));
+        acc.sort((a, b) => a - b);
+        return acc.length ? acc : null;
+      });
+    }
+    if (!lists.every(Boolean)) return { s, vids: [] };
+    lists.sort((a, b) => a.length - b.length);
+    const sets = lists.slice(1).map(l => new Set(l));
+    return { s, vids: lists[0].filter(v => sets.every(st => st.has(v))) };
+  };
+  const hasRef = (r, bi, c, v) => r.vids.some(vid =>
+    r.s.refs[vid * 3] === bi && r.s.refs[vid * 3 + 1] === c && r.s.refs[vid * 3 + 2] === v);
+  if (results['fa.opv'])
+    assert(hasRef(searchFind('fa.opv', 'ابتدا'), 0, 1, 1), 'fa.opv search «ابتدا» → GEN 1:1');
+  if (results['fa.hotant'])
+    assert(hasRef(searchFind('fa.hotant', 'براشیت'), 0, 1, 1), 'fa.hotant search «براشیت» → GEN 1:1');
+  if (results['fa.fooladvand'])
+    assert(hasRef(searchFind('fa.fooladvand', 'خداوند'), 0, 1, 1), 'fa.fooladvand search «خداوند» → QUR 1:1');
+  if (results['ar.uthmani'])
+    assert(hasRef(searchFind('ar.uthmani', 'الله'), 0, 1, 1), 'ar.uthmani search «الله» → QUR 1:1');
+  if (results['gr.lxx'])
+    assert(hasRef(searchFind('gr.lxx', 'αρχη'), 0, 1, 1), 'gr.lxx search «αρχη» → GEN 1:1');
+  if (results['gr.sblgnt'])
+    assert(hasRef(searchFind('gr.sblgnt', 'αρχη'), NT_CODES.indexOf('JHN'), 1, 1),
+      'gr.sblgnt search «αρχη» → JHN 1:1');
+  if (results['en.kjv'])
+    assert(hasRef(searchFind('en.kjv', 'beginning'), 0, 1, 1), 'en.kjv search «beginning» → GEN 1:1');
 }
 
 console.log('\n=== SUMMARY ===');
