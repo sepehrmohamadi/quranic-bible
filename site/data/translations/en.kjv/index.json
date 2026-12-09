@@ -134,7 +134,7 @@
     "fa": "استر",
     "en": "Esther"
    },
-   "chapters": 10
+   "chapters": 16
   },
   {
    "id": "JOB",
@@ -527,6 +527,126 @@
     "en": "Revelation"
    },
    "chapters": 22
+  },
+  {
+   "id": "1ES",
+   "name": {
+    "fa": "اول عزرا (یونانی)",
+    "en": "1 Esdras"
+   },
+   "chapters": 9
+  },
+  {
+   "id": "TOB",
+   "name": {
+    "fa": "طوبیت",
+    "en": "Tobit"
+   },
+   "chapters": 14
+  },
+  {
+   "id": "JDT",
+   "name": {
+    "fa": "یودیت",
+    "en": "Judith"
+   },
+   "chapters": 16
+  },
+  {
+   "id": "WIS",
+   "name": {
+    "fa": "حکمت سلیمان",
+    "en": "Wisdom of Solomon"
+   },
+   "chapters": 19
+  },
+  {
+   "id": "SIR",
+   "name": {
+    "fa": "حکمت بن سیراخ",
+    "en": "Sirach"
+   },
+   "chapters": 51
+  },
+  {
+   "id": "LJE",
+   "name": {
+    "fa": "نامهٔ ارمیا",
+    "en": "Epistle of Jeremiah"
+   },
+   "chapters": 1
+  },
+  {
+   "id": "BAR",
+   "name": {
+    "fa": "باروک",
+    "en": "Baruch"
+   },
+   "chapters": 5
+  },
+  {
+   "id": "1MA",
+   "name": {
+    "fa": "اول مکابیان",
+    "en": "1 Maccabees"
+   },
+   "chapters": 16
+  },
+  {
+   "id": "2MA",
+   "name": {
+    "fa": "دوم مکابیان",
+    "en": "2 Maccabees"
+   },
+   "chapters": 15
+  },
+  {
+   "id": "MAN",
+   "name": {
+    "fa": "دعای مناسه",
+    "en": "Prayer of Manasseh"
+   },
+   "chapters": 1
+  },
+  {
+   "id": "2ES",
+   "name": {
+    "fa": "دوم عزرا",
+    "en": "2 Esdras"
+   },
+   "chapters": 16
+  },
+  {
+   "id": "SUS",
+   "name": {
+    "fa": "سوزنّا",
+    "en": "Susanna"
+   },
+   "chapters": 1
+  },
+  {
+   "id": "BEL",
+   "name": {
+    "fa": "بل و اژدها",
+    "en": "Bel and the Dragon"
+   },
+   "chapters": 1
+  },
+  {
+   "id": "MAN2",
+   "name": {
+    "fa": "دعای مناسه (تکرار منبع)",
+    "en": "Prayer of Manasseh (duplicate fragment)"
+   },
+   "chapters": 1
+  },
+  {
+   "id": "S3Y",
+   "name": {
+    "fa": "سرود سه جوان",
+    "en": "Song of the Three Jews"
+   },
+   "chapters": 1
   }
  ],
  "provenance": {
@@ -534,6 +654,6 @@
   "fetched": "2026-12-09",
   "license": "public-domain",
   "attribution": "",
-  "note": "Public domain. 66-book canon only: Strong tags and 1769 margin notes stripped from the reading text; Apocrypha books (67+) and the Greek additions to Esther excluded. 31,102 verses in 1,189 chapters."
+  "note": "Public domain. Nothing excluded: all 81 books and all 36,810 verses of the bolls bulk file ship (66-book canon + KJV Apocrypha + the Greek additions to Esther; the source’s duplicate Prayer of Manasseh fragment ships verbatim as MAN2). Strong tags and 1769 margin notes stripped from the reading text."
  }
 }

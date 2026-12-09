@@ -13,7 +13,7 @@ A dependency-free static reader for the **Quran and the Bible** — Persian UI b
     the link or a formatted quote (reference + translation name) from the floating share bar
   - clicking any verse updates the URL instantly (shareable)
 - **Persian UI default** («فا/EN» toggle), RTL/LTR aware per translation
-- 11 translations: 3 Quran entries (Uthmani Arabic, Fooladvand fa, Progressive Muslims en) + 8 Bibles (Old Persian Version, HOT_ANT transliteration, Rahlfs LXX, Hebrew WLC, SBLGNT Greek, Peshitta Syriac, Van Dyke Arabic, King James Version en)
+- 11 translations: 3 Quran entries (Uthmani Arabic, Fooladvand fa, Progressive Muslims en) + 8 Bibles (Old Persian Version, HOT_ANT transliteration, Rahlfs LXX, Hebrew WLC, SBLGNT Greek, Peshitta Syriac, Van Dyke Arabic, King James Version en — complete, with the KJV Apocrypha and the Greek additions to Esther)
 - Book drawer, chapter picker, About panel with live license data
 - **Full-text search** within the active translation (🔍 button or `/`): build-time
   inverted index per translation (`data/translations/<id>/search.json`, lazy-loaded),

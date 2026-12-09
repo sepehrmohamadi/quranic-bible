@@ -30,6 +30,7 @@ const EXTRA_INFO = {
   LJE: { fa: 'نامهٔ ارمیا', en: 'Epistle of Jeremiah' }, S3Y: { fa: 'سرود سه جوان', en: 'Song of the Three Jews' },
   SUS: { fa: 'سوزنّا', en: 'Susanna' }, DAG: { fa: 'دانیال (یونانی)', en: 'Daniel (Greek)' },
   BEL: { fa: 'بل و اژدها', en: 'Bel and the Dragon' }, MAN: { fa: 'دعای مناسه', en: 'Prayer of Manasseh' },
+  MAN2: { fa: 'دعای مناسه (تکرار منبع)', en: 'Prayer of Manasseh (duplicate fragment)' },
   '1ES': { fa: 'اول عزرا (یونانی)', en: '1 Esdras' }, '2ES': { fa: 'دوم عزرا', en: '2 Esdras' },
   '1MA': { fa: 'اول مکابیان', en: '1 Maccabees' }, '2MA': { fa: 'دوم مکابیان', en: '2 Maccabees' },
   '3MA': { fa: 'سوم مکابیان', en: '3 Maccabees' }, '4MA': { fa: 'چهارم مکابیان', en: '4 Maccabees' },
@@ -620,12 +621,14 @@ function buildSvd() {
 // ------------------------------------------------------- King James (en.kjv)
 // bolls.life bulk KJV.zip → .bible-sources/kjv/KJV.json: one flat array of
 // {pk, translation, book, chapter, verse, text} rows. Book numbers 1-66 are
-// the Protestant canon — exactly the canonical 31,102 verses, every row
-// carrying inline <S>nnnn</S> Strong numbers. Book numbers 67-88 are the KJV
-// Apocrypha books, and the Greek additions to Esther (10:4-13 + chapters
-// 11-16, the Apocrypha's "rest of the chapters of the book of Esther")
-// extend book 17 — both outside this site's 66-book canon and excluded, like
-// eBible.org's eng-kjv edition.
+// the Protestant canon, numbers 67-88 the KJV Apocrypha (1 Esdras, Tobit,
+// Judith, Wisdom, Sirach, Epistle of Jeremiah, Baruch, 1-2 Maccabees, Prayer
+// of Manasseh, 2 Esdras, Susanna, Bel and the Dragon; 83 = the source's
+// duplicate Prayer of Manasseh fragment, shipped verbatim as MAN2; 88 =
+// "Azariah", the Song of the Three Holy Children), and the Greek additions
+// to Esther (10:4-13 + chapters 11-16) extend book 17 inside the book of
+// Esther. Per project policy nothing is removed: all 36,810 rows / 81 books /
+// 1,362 chapters ship; only tags are stripped from the reading text.
 function kjvVerseText(t) {
   return (t || '')
     .replace(/<sup>[\s\S]*?<\/sup>/g, '') // 1769 margin notes (Heb. readings / "or," variants)
@@ -635,41 +638,49 @@ function kjvVerseText(t) {
     .trim();
 }
 
+// bolls bookids beyond the 66-book canon → codes (fa/en names from EXTRA_INFO)
+const KJV_APOC_BY_ID = { 67: '1ES', 68: 'TOB', 69: 'JDT', 70: 'WIS', 71: 'SIR', 72: 'LJE', 73: 'BAR', 74: '1MA', 75: '2MA', 76: 'MAN', 77: '2ES', 78: 'SUS', 79: 'BEL', 83: 'MAN2', 88: 'S3Y' };
+
 function buildKjvBolls() {
   console.log('Building en.kjv from kjv/KJV.json');
   const file = path.join(B, 'kjv/KJV.json');
   if (!fs.existsSync(file)) { warn('en.kjv source missing — SKIPPED'); return null; }
   const rows = readJSON(file);
-  const byBook = CODES.map(() => new Map()); // book n-1 → Map(chapter → Map(verse → text))
+  const byBook = new Map(); // bolls bookid → Map(chapter → Map(verse → text))
   for (const r of rows) {
-    if (r.book < 1 || r.book > 66) continue; // Apocrypha books 67-88
-    // Greek additions to Esther: canonical Esther 10 has 3 verses
-    if (r.book === 17 && (r.chapter > 10 || (r.chapter === 10 && r.verse > 3))) continue;
-    const vMap = byBook[r.book - 1].get(r.chapter) || new Map();
-    if (vMap.has(r.verse)) fail('en.kjv: duplicate verse ' + CODES[r.book - 1] + ' ' + r.chapter + ':' + r.verse);
-    vMap.set(r.verse, kjvVerseText(r.text));
-    byBook[r.book - 1].set(r.chapter, vMap);
+    if (!(r.book >= 1 && r.book <= 66) && !KJV_APOC_BY_ID[r.book]) fail('en.kjv: unexpected book number ' + r.book);
+    const vMap = byBook.get(r.book) || new Map();
+    const chMap = vMap.get(r.chapter) || new Map();
+    if (chMap.has(r.verse)) fail('en.kjv: duplicate verse ' + r.book + ' ' + r.chapter + ':' + r.verse);
+    chMap.set(r.verse, kjvVerseText(r.text));
+    vMap.set(r.chapter, chMap);
+    byBook.set(r.book, vMap);
   }
+  const order = Array.from({ length: 66 }, (_, i) => i + 1)
+    .concat(Object.keys(KJV_APOC_BY_ID).map(Number).sort((a, b) => a - b));
   const books = [];
-  for (let n = 1; n <= 66; n++) {
-    const code = CODES[n - 1];
-    if (byBook[n - 1].size === 0) fail('en.kjv: no verses in ' + code);
+  for (const n of order) {
+    const code = n <= 66 ? CODES[n - 1] : KJV_APOC_BY_ID[n];
+    const info = CODE_INFO[code] || EXTRA_INFO[code];
+    if (!info) fail('en.kjv: no book info for ' + code);
+    const chMap = byBook.get(n);
+    if (!chMap || chMap.size === 0) fail('en.kjv: no verses in ' + code);
     const denseCh = new Map();
-    for (const [c, vMap] of byBook[n - 1]) denseCh.set(c, dense(vMap, 'en.kjv ' + code + ' ' + c));
-    books.push({ code, name: { fa: CODE_INFO[code].fa, en: CODE_INFO[code].en }, chapters: denseCh });
+    for (const [c, vMap] of [...chMap.entries()].sort((a, b) => a[0] - b[0])) denseCh.set(c, dense(vMap, 'en.kjv ' + code + ' ' + c));
+    books.push({ code, name: { fa: info.fa, en: info.en }, chapters: denseCh });
   }
   const manifestEntry = {
     id: 'en.kjv', kind: 'bible', language: 'en', direction: 'ltr',
     name: { fa: 'ترجمه انگلیسی شاه جیمز (KJV)', en: 'King James Version (KJV)' },
     description: {
-      fa: 'ترجمهٔ کینگ جیمز (۱۷۶۹)، در مالکیت عمومی؛ متن کامل از بستهٔ انبوه bolls.life (KJV.zip). متن قرائت با حذف شماره‌های استرانگ درون‌خطی (<S>) و یادداشت‌های حاشیهٔ چاپ ۱۷۶۹ (<sup>) و ساده‌سازی برچسب‌های تأکید (<i>/<b>) عرضه می‌شود. شماره‌گذاری آیه‌ها دقیقاً هم‌ارز کینگ جیمز است (۳۱٬۱۰۲ آیه در ۱٬۱۸۹ باب)؛ کتاب‌های آپوکریفای موجود در همین بسته (شمارهٔ کتاب ۶۷ به بعد) و افزوده‌های یونانی استر (استر ۱۰:۴–۱۳ و باب‌های ۱۱–۱۶، «بقیهٔ باب‌های کتاب استر» در آپوکریفا) بیرون از شریعهٔ ۶۶ کتابی این سایت‌اند و کنار گذاشته شده‌اند. این ترجمه با اجرای tools/fetch-kjv.ps1 به سایت افزوده می‌شود.',
-      en: 'The King James Version (1769), public domain; full text from the bolls.life bulk KJV.zip. The reading text ships with the inline <S> Strong-number tags and the 1769 margin notes (<sup>) stripped, and <i>/<b> emphasis wrappers flattened to plain text. Versification is exactly KJV-equivalent (31,102 verses in 1,189 chapters); the Apocrypha books also present in the bulk file (book numbers 67+) and the Greek additions to Esther (10:4–13 + chapters 11–16, the Apocrypha\u2019s "rest of the chapters of the book of Esther") lie outside this site\u2019s 66-book canon and are excluded. Built into the site by tools/fetch-kjv.ps1.',
+      fa: 'ترجمهٔ کینگ جیمز (۱۷۶۹)، در مالکیت عمومی؛ متن کامل از بستهٔ انبوه bolls.life (KJV.zip) با همهٔ ۸۱ کتاب — شریعهٔ ۶۶ کتابی به‌همراه آپوکریفای چاپ کینگ جیمز (اول و دوم عزرا، طوبیت، یودیت، حکمت، حکمت بن سیراخ، نامهٔ ارمیا، باروک، اول و دوم مکابیان، دعای مناسه، سوزنّا، بل و اژدها و سرود سه مرد مقدس/آزریا) — و افزوده‌های یونانی استر در درون کتاب استر (استر ۱۰:۴–۱۳ و باب‌های ۱۱–۱۶). بر پایهٔ سیاست کامل‌بودن، هیچ چیز از منبع حذف نشده است: هر ۳۶٬۸۱۰ آیهٔ منبع در ۱٬۳۶۲ باب عرضه می‌شود. متن قرائت با حذف شماره‌های استرانگ درون‌خطی (<S>) و یادداشت‌های حاشیهٔ چاپ ۱۷۶۹ (<sup>) و ساده‌سازی برچسب‌های تأکید (<i>/<b>) عرضه می‌شود؛ چاپ ۱۷۶۹ آیه‌شماری خودش را دارد (مثلاً استر ۱۰ = ۱۳ آیه) و هر ترجمه در این سایت شماره‌گذاری خودش را نگه می‌دارد. در دادهٔ منبع «دعای مناسه» دو بار آمده است (شناسهٔ کتاب ۷۶ و ۸۳) و هر دو همان‌طور که هستند عرضه می‌شوند (MAN و MAN2). این ترجمه با اجرای tools/fetch-kjv.ps1 به سایت افزوده می‌شود.',
+      en: 'The King James Version (1769), public domain; the complete text from the bolls.life bulk KJV.zip with all 81 books \u2014 the 66-book canon together with the KJV Apocrypha (1\u20132 Esdras, Tobit, Judith, Wisdom, Sirach, Epistle of Jeremiah, Baruch, 1\u20132 Maccabees, Prayer of Manasseh, Susanna, Bel and the Dragon, and the Song of the Three Holy Children / Azariah) \u2014 and the Greek additions to Esther inside the book of Esther (Esther 10:4\u201313 + chapters 11\u201316). Nothing is removed from the source: all 36,810 verses ship in 1,362 chapters. The reading text strips the inline <S> Strong-number tags and the 1769 margin notes (<sup>) and flattens <i>/<b> emphasis wrappers; the 1769 edition keeps its own versification (e.g. Esther 10 = 13 verses). The source carries "Prayer of Manasseh" twice (book ids 76 and 83); both ship verbatim (MAN and MAN2). Built into the site by tools/fetch-kjv.ps1.',
     },
     license: {
       type: 'public-domain',
       attribution: '',
       source: 'https://bolls.life/static/translations/KJV.zip (bolls.life KJV — bulk JSON with Strong numbers)',
-      note: 'Public domain. 66-book canon only: Strong tags and 1769 margin notes stripped from the reading text; Apocrypha books (67+) and the Greek additions to Esther excluded. 31,102 verses in 1,189 chapters.',
+      note: 'Public domain. Nothing excluded: all 81 books and all 36,810 verses of the bolls bulk file ship (66-book canon + KJV Apocrypha + the Greek additions to Esther; the source\u2019s duplicate Prayer of Manasseh fragment ships verbatim as MAN2). Strong tags and 1769 margin notes stripped from the reading text.',
     },
   };
   return { id: 'en.kjv', books, provenance: provenanceFrom(manifestEntry), manifestEntry };
@@ -889,11 +900,14 @@ if (results['gr.sblgnt']) {
   assert(getCh('gr.sblgnt', 'JHN', 1)[0].startsWith('Ἐν ἀρχῇ ἦν ὁ λόγος'), 'gr.sblgnt John 1:1');
 }
 if (results['en.kjv']) {
-  assert(results['en.kjv'].books === 66 && results['en.kjv'].chapters === 1189, 'en.kjv 66 books / 1189 chapters');
-  assert(results['en.kjv'].verses === 31102, 'en.kjv 31,102 verses (got ' + results['en.kjv'].verses + ')');
+  assert(results['en.kjv'].books === 81, 'en.kjv 81 books = 66 canon + 15 KJV Apocrypha (got ' + results['en.kjv'].books + ')');
+  assert(results['en.kjv'].chapters === 1362, 'en.kjv 1,362 chapters incl. Esther additions (got ' + results['en.kjv'].chapters + ')');
+  assert(results['en.kjv'].verses === 36810, 'en.kjv all 36,810 source verses shipped, nothing dropped (got ' + results['en.kjv'].verses + ')');
   assert(getCh('en.kjv', 'GEN', 1)[0] === 'In the beginning God created the heaven and the earth.', 'en.kjv Gen 1:1');
   assert(getCh('en.kjv', 'MAT', 1)[0] === 'The book of the generation of Jesus Christ, the son of David, the son of Abraham.', 'en.kjv Mt 1:1');
-  assert(getCh('en.kjv', 'EST', 10).length === 3, 'en.kjv Esther 10 = 3 verses (Greek additions excluded)');
+  assert(getCh('en.kjv', 'EST', 10).length === 13 && getCh('en.kjv', 'EST', 16).length === 24, 'en.kjv Esther Greek additions kept (Est 10 = 13, Est 16 = 24)');
+  assert(getCh('en.kjv', '2ES', 16).length === 78 && getCh('en.kjv', 'SIR', 1).length === 30, 'en.kjv Apocrypha intact (2 Esd 16 = 78, Sir 1 = 30)');
+  assert(getCh('en.kjv', 'MAN', 1).length === 2 && getCh('en.kjv', 'MAN2', 1).length === 1, 'en.kjv both Prayer of Manasseh fragments ship (MAN = 2, MAN2 = 1)');
   assert(getCh('en.kjv', 'JHN', 3)[15].includes('God so loved'), 'en.kjv John 3:16');
 }
 if (results['he.wlc']) {
