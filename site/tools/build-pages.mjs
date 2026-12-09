@@ -66,6 +66,7 @@ function pageHTML(refLine, verseText, urlPath) {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/png" href="${SITE_URL}/img/favicon.png">
   <title>${esc(title)}</title>
   <meta name="description" content="${esc(description)}">
   <meta property="og:type" content="website">
@@ -73,6 +74,10 @@ function pageHTML(refLine, verseText, urlPath) {
   <meta property="og:title" content="${esc(SITE_NAME)}">
   <meta property="og:description" content="${esc(description)}">
   <meta property="og:url" content="${SITE_URL}${urlPath}">
+  <meta property="og:image" content="${SITE_URL}/img/logo.png">
+  <meta property="og:image:width" content="1024">
+  <meta property="og:image:height" content="1024">
+  <meta property="og:image:alt" content="نشان معرفت بینامتنی">
   <meta property="og:locale" content="fa_IR">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="${esc(SITE_NAME)}">
