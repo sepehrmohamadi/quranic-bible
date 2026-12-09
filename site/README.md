@@ -13,7 +13,7 @@ A dependency-free static reader for the **Quran and the Bible** — Persian UI b
     the link or a formatted quote (reference + translation name) from the floating share bar
   - clicking any verse updates the URL instantly (shareable)
 - **Persian UI default** («فا/EN» toggle), RTL/LTR aware per translation
-- 10 translations: 3 Quran entries (Uthmani Arabic, Fooladvand fa, Progressive Muslims en) + 7 Bibles (Old Persian Version, HOT_ANT transliteration, Rahlfs LXX, Hebrew WLC, SBLGNT Greek, Peshitta Syriac, Van Dyke Arabic) — **KJV** included when built (see below)
+- 11 translations: 3 Quran entries (Uthmani Arabic, Fooladvand fa, Progressive Muslims en) + 8 Bibles (Old Persian Version, HOT_ANT transliteration, Rahlfs LXX, Hebrew WLC, SBLGNT Greek, Peshitta Syriac, Van Dyke Arabic, King James Version en)
 - Book drawer, chapter picker, About panel with live license data
 - **Full-text search** within the active translation (🔍 button or `/`): build-time
   inverted index per translation (`data/translations/<id>/search.json`, lazy-loaded),
@@ -36,7 +36,7 @@ Data is pre-built under `data/`. To regenerate from source texts:
 
 ```bash
 node tools/build-data.mjs   # writes data/ + tools/build-report.json
-powershell -File tools/fetch-kjv.ps1   # optional: download KJV USFM (eBible.org), then re-run build-data
+powershell -File tools/fetch-kjv.ps1   # optional: download the KJV bulk zip (bolls.life), then re-run build-data
 ```
 
 ## Deploy to GitHub Pages
@@ -60,7 +60,7 @@ data/translations/<id>/index.json   books, chapter names, provenance (source/dat
 data/translations/<id>/search.json  build-time inverted index for full-text search (lazy-loaded)
 data/translations/<id>/<BOOK>/<c>.json   {"v": ["verse 1", "verse 2", …]}
 tools/build-data.mjs                source → JSON converter (Node, dependency-free)
-tools/fetch-kjv.ps1                 optional KJV USFM downloader
+tools/fetch-kjv.ps1                 optional KJV downloader (bolls.life bulk zip)
 tools/serve.mjs                     local dev server
 LICENSE (GPL-3.0)  LICENSES.md      site license + per-text license table
 ```

@@ -308,7 +308,8 @@ async function shareText() {
   const lines = state.verses
     .filter(v => data.v[v - 1])
     .map(v => '«' + data.v[v - 1] + '»');
-  await copyTextToClipboard(ref + ' (' + trName + ')\n' + lines.join('\n'));
+  const url = location.origin + buildUrl(state);
+  await copyTextToClipboard(ref + ' (' + trName + ')\n' + lines.join('\n') + '\n' + url);
   flashShareButtons(1);
 }
 

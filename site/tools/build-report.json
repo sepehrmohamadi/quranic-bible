@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-30",
+ "generated": "2026-12-09",
  "results": {
   "ar.uthmani": {
    "books": 1,
@@ -70,6 +70,13 @@
    "verses": 31100,
    "searchWords": 54473,
    "searchKB": 2511
+  },
+  "en.kjv": {
+   "books": 66,
+   "chapters": 1189,
+   "verses": 31102,
+   "searchWords": 12557,
+   "searchKB": 2007
   }
  },
  "warnings": [
@@ -301,8 +308,6 @@
   "missing verse number sblgnt ACT 24",
   "missing verse number sblgnt ACT 28",
   "missing verse number ar.svd MAT 17",
-  "missing verse number ar.svd MRK 4",
-  "missing verse number ar.svd 2CO 8",
-  "en.kjv source missing — SKIPPED"
+  "missing verse number ar.svd MRK 4"
  ]
 }
