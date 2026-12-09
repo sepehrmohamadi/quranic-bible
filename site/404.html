@@ -7,7 +7,16 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Quranic Bible</title>
+  <title>کتاب مقدس قرآنی — Quranic Bible</title>
+  <!-- Branded fallback preview for URLs without a generated deep-link page
+       (multi-verse selections, book roots, junk paths); chapter/verse URLs are
+       real static pages with passage-specific tags (tools/build-pages.mjs). -->
+  <meta name="description" content="قرآن و کتاب مقدس — متن‌های اصلی عبری، یونانی و سریانی به‌همراه ترجمه‌های فارسی، عربی و انگلیسی">
+  <meta property="og:site_name" content="کتاب مقدس قرآنی">
+  <meta property="og:title" content="کتاب مقدس قرآنی">
+  <meta property="og:description" content="قرآن و کتاب مقدس — متن‌های اصلی عبری، یونانی و سریانی به‌همراه ترجمه‌های فارسی، عربی و انگلیسی">
+  <meta property="og:locale" content="fa_IR">
+  <meta name="twitter:card" content="summary">
   <script>
     var seg = location.pathname.split('/')[1];
     var SITE_ROOT = (/(^|\.)github\.io$/.test(location.hostname) && seg && seg.indexOf('.') === -1)

@@ -7,3 +7,18 @@
 # مستندات و ابزارهای داخلی Qoder (repo wiki، کش و…) — نیازی به انتشار عمومی ندارد
 .qoder/
 نامه درخواست مجوز ترجمهٔ دنیای جدید.md
+
+# خروجی محلی tools/build-pages.mjs — صفحه‌های ایستای لینک عمیق با برچسب‌های
+# Open Graph برای پیش‌نمایش لینک در تلگرام و…؛ در CI پیش از انتشار دوباره
+# ساخته می‌شوند، پس به مخزن اضافه نمی‌شوند.
+site/ar.svd/
+site/ar.uthmani/
+site/en.kjv/
+site/en.quranpm/
+site/fa.fooladvand/
+site/fa.hotant/
+site/fa.opv/
+site/gr.lxx/
+site/gr.sblgnt/
+site/he.wlc/
+site/sy.peshitta/

@@ -31,6 +31,11 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@v6
 
+      # Static deep-link pages with Open Graph tags (chat-app link previews).
+      # Node is preinstalled on runners; the script reads only committed site/data.
+      - name: Generate deep-link preview pages
+        run: node site/tools/build-pages.mjs
+
       - name: Upload site
         uses: actions/upload-pages-artifact@v5
         with:
