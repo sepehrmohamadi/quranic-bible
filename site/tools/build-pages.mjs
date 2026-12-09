@@ -35,15 +35,37 @@ const toFa = n => String(n).replace(/\d/g, d => FA_DIGITS[d]);
 const esc = s => String(s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const clip = s => (s.length > DESC_MAX ? s.slice(0, DESC_MAX - 1).trimEnd() + '…' : s);
+const flatten = s => String(s).replace(/\s+/g, ' ').trim();
 
-// one static stub page: meta tags for crawlers + redirect hand-off for humans
-function pageHTML(title, description, urlPath) {
+// Windows scanners (Defender, IDE indexers) transiently lock freshly written
+// files (EBUSY/EPERM) — retry a few times before giving up; harmless on Linux/CI
+const sleep = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+function withRetry(fn, what, tries) {
+  const max = tries || 8;
+  for (let i = 0; ; i++) {
+    try { return fn(); }
+    catch (e) {
+      if (i >= max - 1 || (e.code !== 'EBUSY' && e.code !== 'EPERM')) throw e;
+      console.log('  retry ' + (i + 1) + ' (' + e.code + '): ' + what);
+      sleep(500 * (i + 1));
+    }
+  }
+}
+
+// one static stub page: standard metadata head for crawlers + the passage as
+// real body content + redirect hand-off for human visitors. Kept deliberately
+// ordinary — no robots meta (some crawlers skip noindex pages), single-line
+// description attribute, script at the end of body — so link-preview parsers
+// (Telegram, WhatsApp, …) never stumble on anything exotic.
+function pageHTML(refLine, verseText, urlPath) {
+  const text = flatten(verseText);
+  const title = refLine + ' — ' + SITE_NAME;
+  const description = clip(refLine + ' — «' + text + '»');
   return `<!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="robots" content="noindex,follow">
   <title>${esc(title)}</title>
   <meta name="description" content="${esc(description)}">
   <meta property="og:type" content="website">
@@ -55,6 +77,11 @@ function pageHTML(title, description, urlPath) {
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="${esc(SITE_NAME)}">
   <meta name="twitter:description" content="${esc(description)}">
+</head>
+<body>
+  <p>${esc(refLine)}</p>
+  <p>${esc('«' + text + '»')}</p>
+  <p><a href="${SITE_URL}/">${esc(SITE_NAME)}</a></p>
   <script>
     var seg = location.pathname.split('/')[1];
     var SITE_ROOT = (/(^|\\.)github\\.io$/.test(location.hostname) && seg && seg.indexOf('.') === -1)
@@ -65,9 +92,6 @@ function pageHTML(title, description, urlPath) {
     } catch (e) { /* storage unavailable — deep-link recovery disabled */ }
     location.replace(SITE_ROOT);
   </script>
-</head>
-<body>
-  <noscript><p><a href="${SITE_URL}/">${esc(SITE_NAME)}</a></p></noscript>
 </body>
 </html>
 `;
@@ -80,8 +104,12 @@ const manifest = JSON.parse(fs.readFileSync(path.join(DATA, 'manifest.json'), 'u
 const removed = [];
 for (const d of fs.readdirSync(SITE)) {
   if (/^[a-z]{2}\.[a-z0-9.]+$/i.test(d) && fs.statSync(path.join(SITE, d)).isDirectory()) {
-    fs.rmSync(path.join(SITE, d), { recursive: true, force: true });
-    removed.push(d);
+    try {
+      withRetry(() => fs.rmSync(path.join(SITE, d), { recursive: true, force: true }), 'rm ' + d, 5);
+      removed.push(d);
+    } catch (e) {
+      console.log('  WARN: could not clean ' + d + ' (' + e.code + ') — regenerating over it');
+    }
   }
 }
 if (removed.length) console.log('Cleaned: ' + removed.join(', '));
@@ -104,20 +132,21 @@ for (const tr of manifest.translations) {
       const bookLabel = book.chapterNames ? book.chapterNames[c - 1].ar : book.name.fa;
       const refLine = bookLabel + ' ' + toFa(c) + ' (' + trName + ')';
       const chDir = path.join(bookDir, String(c));
-      fs.mkdirSync(chDir, { recursive: true });
+      withRetry(() => fs.mkdirSync(chDir, { recursive: true }), 'mkdir ' + chDir);
       const first = ch.v.find(t => t) || '';
-      fs.writeFileSync(path.join(chDir, 'index.html'),
-        pageHTML(refLine + ' — ' + SITE_NAME, clip(refLine + '\n«' + first + '»'),
-          '/' + tr.id + '/' + book.id + '/' + c + '/'), 'utf8');
+      withRetry(() => fs.writeFileSync(path.join(chDir, 'index.html'),
+        pageHTML(refLine, first, '/' + tr.id + '/' + book.id + '/' + c + '/'), 'utf8'),
+        'write ' + chDir + '/index.html');
       pages++;
       ch.v.forEach((text, i) => {
         if (!text) return;               // empty slots (documented merges) → 404 fallback
         const v = i + 1;
         const vRef = bookLabel + ' ' + toFa(c) + ':' + toFa(v) + ' (' + trName + ')';
-        fs.mkdirSync(path.join(chDir, String(v)));
-        fs.writeFileSync(path.join(chDir, String(v), 'index.html'),
-          pageHTML(vRef + ' — ' + SITE_NAME, clip(vRef + '\n«' + text + '»'),
-            '/' + tr.id + '/' + book.id + '/' + c + '/' + v + '/'), 'utf8');
+        const vDir = path.join(chDir, String(v));
+        withRetry(() => fs.mkdirSync(vDir, { recursive: true }), 'mkdir ' + vDir);
+        withRetry(() => fs.writeFileSync(path.join(vDir, 'index.html'),
+          pageHTML(vRef, text, '/' + tr.id + '/' + book.id + '/' + c + '/' + v + '/'), 'utf8'),
+          'write ' + vDir + '/index.html');
         pages++;
       });
     }
