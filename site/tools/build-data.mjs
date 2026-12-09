@@ -660,7 +660,7 @@ function buildKjvBolls() {
   }
   const manifestEntry = {
     id: 'en.kjv', kind: 'bible', language: 'en', direction: 'ltr',
-    name: { fa: 'ترجمهٔ کینگ جیمز', en: 'King James Version (KJV)' },
+    name: { fa: 'ترجمه انگلیسی شاه جیمز (KJV)', en: 'King James Version (KJV)' },
     description: {
       fa: 'ترجمهٔ کینگ جیمز (۱۷۶۹)، در مالکیت عمومی؛ متن کامل از بستهٔ انبوه bolls.life (KJV.zip). متن قرائت با حذف شماره‌های استرانگ درون‌خطی (<S>) و یادداشت‌های حاشیهٔ چاپ ۱۷۶۹ (<sup>) و ساده‌سازی برچسب‌های تأکید (<i>/<b>) عرضه می‌شود. شماره‌گذاری آیه‌ها دقیقاً هم‌ارز کینگ جیمز است (۳۱٬۱۰۲ آیه در ۱٬۱۸۹ باب)؛ کتاب‌های آپوکریفای موجود در همین بسته (شمارهٔ کتاب ۶۷ به بعد) و افزوده‌های یونانی استر (استر ۱۰:۴–۱۳ و باب‌های ۱۱–۱۶، «بقیهٔ باب‌های کتاب استر» در آپوکریفا) بیرون از شریعهٔ ۶۶ کتابی این سایت‌اند و کنار گذاشته شده‌اند. این ترجمه با اجرای tools/fetch-kjv.ps1 به سایت افزوده می‌شود.',
       en: 'The King James Version (1769), public domain; full text from the bolls.life bulk KJV.zip. The reading text ships with the inline <S> Strong-number tags and the 1769 margin notes (<sup>) stripped, and <i>/<b> emphasis wrappers flattened to plain text. Versification is exactly KJV-equivalent (31,102 verses in 1,189 chapters); the Apocrypha books also present in the bulk file (book numbers 67+) and the Greek additions to Esther (10:4–13 + chapters 11–16, the Apocrypha\u2019s "rest of the chapters of the book of Esther") lie outside this site\u2019s 66-book canon and are excluded. Built into the site by tools/fetch-kjv.ps1.',
