@@ -201,17 +201,35 @@ function writeTranslation(tr) {
 // site/js/app.js (query side) — keep the two copies in sync.
 //  - Arabic-script: strips tatweel, harakat, Quranic annotation marks, bidi/
 //    zero-width controls; folds alef/yeh/kaf/teh-marbuta so a Persian keyboard
-//    finds Arabic text (and vice versa)
+//    finds Arabic text (and vice versa). Uthmani dagger alef (ٰ U+0670, 9700+
+//    in the mushaf text) is a letter, not a mark: converted to full alef unless
+//    silent (after ى) or mushaf-only (ذلك الرحمن هذا اولئك لكن — simplified
+//    spelling has no alef there); mushaf small waw/ya are real letters
+//    (إِبْرَٰهِـۧمَ → ابراهیم), word-initial hamza+alef = آ
 //  - Greek: NFD + strip combining marks, final sigma → sigma, lowercase
 //  - ZWNJ becomes a word separator (می‌شود → "می" + "شود")
 function normalizeSearchText(text) {
   return String(text)
     .toLowerCase()
-    .replace(/[\u0640\u064B-\u065F\u0670\u0610-\u061A\u06D6-\u06ED\u08D3-\u08FF\u200B-\u200F\u202A-\u202E]/g, '')
+    .replace(/[\u0640\u064B-\u065F\u0610-\u061A\u06D6-\u06E4\u06E8-\u06ED\u08D3-\u08FF\u200B-\u200F\u202A-\u202E]/g, '')
     .replace(/[\u0591-\u05C7]/g, '')                  // Hebrew niqqud + teamim
     .replace(/[\u0700-\u070F\u0730-\u074F]/g, '')     // Syriac marks + punctuation (܀ …)
     .replace(/\u0724/g, '\u0723')                     // Syriac final semkath → semkath
     .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627') // آ أ إ ٱ → ا
+    .replace(/\u06E5/g, '\u0648')                     // mushaf small waw → و
+    .replace(/[\u06E6\u06E7]/g, '\u064A')             // mushaf small ya → ي
+    .replace(/(^|[^\p{L}])ءا/gu, '$1ا')               // word-initial ءا = آ (ءَايَـٰتٍ → آیات)
+    .replace(/(^|[^\p{L}])ي\u0670/gu, '$1\u064A\u0627 ') // vocative يٰ → يا + space (separate word)
+    .replace(/ى\u0670/g, '\u0649')                    // silent dagger alef after alef-maqsura (علىٰ)
+    .replace(/\u0670/g, '\u0627')                     // standing dagger alef = true alef (كِتَـٰبِ → كتاب)
+    .replace(/ذالك/g, 'ذلك')                          // mushaf-only alefs: simplified spelling
+    .replace(/الرحمان/g, 'الرحمن')                    //   has no alef in هذه هؤلاء اولئك لكن
+    .replace(/هاذا/g, 'هذا')                          //   هذا ذلك الرحمن حتى …
+    .replace(/هاذه/g, 'هذه')
+    .replace(/هاؤلاء/g, 'هؤلاء')
+    .replace(/اولائك/g, 'اولئك')
+    .replace(/لاكن/g, 'لكن')
+    .replace(/حتاى/g, 'حتى')
     .replace(/[\u064A\u0649]/g, '\u06CC')             // ي ى → ی
     .replace(/\u0643/g, '\u06A9')                     // ك → ک
     .replace(/\u0629/g, '\u0647')                     // ة → ه
@@ -979,8 +997,15 @@ for (const q of ['ar.uthmani', 'fa.fooladvand', 'en.quranpm']) {
     assert(hasRef(searchFind('fa.hotant', 'براشیت'), 0, 1, 1), 'fa.hotant search «براشیت» → GEN 1:1');
   if (results['fa.fooladvand'])
     assert(hasRef(searchFind('fa.fooladvand', 'خداوند'), 0, 1, 1), 'fa.fooladvand search «خداوند» → QUR 1:1');
-  if (results['ar.uthmani'])
+  if (results['ar.uthmani']) {
     assert(hasRef(searchFind('ar.uthmani', 'الله'), 0, 1, 1), 'ar.uthmani search «الله» → QUR 1:1');
+    // dagger-alef words: «تُجَـٰدِلُوٓا۟» must be found from its simplified query form
+    assert(hasRef(searchFind('ar.uthmani', 'تجادلو'), 0, 29, 46), 'ar.uthmani search «تجادلو» (dagger alef) → QUR 29:46');
+    // mushaf-only alef exceptions keep the no-alef simplified spellings findable
+    assert(hasRef(searchFind('ar.uthmani', 'الرحمن'), 0, 1, 1), 'ar.uthmani search «الرحمن» (mushaf-only alef) → QUR 1:1');
+    assert(hasRef(searchFind('ar.uthmani', 'ذلك'), 0, 2, 2), 'ar.uthmani search «ذلك» (mushaf-only alef) → QUR 2:2');
+    assert(searchFind('ar.uthmani', 'هذا').vids.length > 0, 'ar.uthmani search «هذا» (mushaf-only alef) has matches');
+  }
   if (results['gr.lxx'])
     assert(hasRef(searchFind('gr.lxx', 'αρχη'), 0, 1, 1), 'gr.lxx search «αρχη» → GEN 1:1');
   if (results['gr.sblgnt'])

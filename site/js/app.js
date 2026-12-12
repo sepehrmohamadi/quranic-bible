@@ -474,14 +474,29 @@ function decodePostings(enc) {
 }
 
 // identical text folding to tools/build-data.mjs (normalizeSearchText) — keep in sync
+// (Uthmani dagger alef/small letters policy and mushaf-only-alef exceptions included)
 function normalizeSearchText(text) {
   return String(text)
     .toLowerCase()
-    .replace(/[\u0640\u064B-\u065F\u0670\u0610-\u061A\u06D6-\u06ED\u08D3-\u08FF\u200B-\u200F\u202A-\u202E]/g, '')
+    .replace(/[\u0640\u064B-\u065F\u0610-\u061A\u06D6-\u06E4\u06E8-\u06ED\u08D3-\u08FF\u200B-\u200F\u202A-\u202E]/g, '')
     .replace(/[\u0591-\u05C7]/g, '')                  // Hebrew niqqud + teamim
     .replace(/[\u0700-\u070F\u0730-\u074F]/g, '')     // Syriac marks + punctuation (܀ …)
     .replace(/\u0724/g, '\u0723')                     // Syriac final semkath → semkath
     .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627') // آ أ إ ٱ → ا
+    .replace(/\u06E5/g, '\u0648')                     // mushaf small waw → و
+    .replace(/[\u06E6\u06E7]/g, '\u064A')             // mushaf small ya → ي
+    .replace(/(^|[^\p{L}])ءا/gu, '$1ا')               // word-initial ءا = آ (ءَايَـٰتٍ → آیات)
+    .replace(/(^|[^\p{L}])ي\u0670/gu, '$1\u064A\u0627 ') // vocative يٰ → يا + space (separate word)
+    .replace(/ى\u0670/g, '\u0649')                    // silent dagger alef after alef-maqsura (علىٰ)
+    .replace(/\u0670/g, '\u0627')                     // standing dagger alef = true alef (كِتَـٰبِ → كتاب)
+    .replace(/ذالك/g, 'ذلك')                          // mushaf-only alefs: simplified spelling
+    .replace(/الرحمان/g, 'الرحمن')                    //   has no alef in هذه هؤلاء اولئك لكن
+    .replace(/هاذا/g, 'هذا')                          //   هذا ذلك الرحمن حتى …
+    .replace(/هاذه/g, 'هذه')
+    .replace(/هاؤلاء/g, 'هؤلاء')
+    .replace(/اولائك/g, 'اولئك')
+    .replace(/لاكن/g, 'لكن')
+    .replace(/حتاى/g, 'حتى')
     .replace(/[\u064A\u0649]/g, '\u06CC')             // ي ى → ی
     .replace(/\u0643/g, '\u06A9')                     // ك → ک
     .replace(/\u0629/g, '\u0647')                     // ة → ه
